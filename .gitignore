@@ -1,4 +1,5 @@
 # dependencies
+/docs-ai/
 /node_modules/
 /.pnp
 .pnp.*
@@ -50,3 +51,7 @@ next-env.d.ts
 
 # generated Prisma Client; keep schema and migrations tracked
 /src/generated/prisma/
+
+# browser verification artifacts
+/test-results/
+/playwright-report/
