@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="60" height="60.25" viewBox="0 0 60 60.25" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mascote &#194;&#183; vetorial">
+<circle id="Cabe&#195;&#167;a" cx="30" cy="34.45" r="24.7286" fill="#DDF4FF" stroke-width="2.14286" stroke="#075483"/>
+<ellipse id="Olho esq." cx="19.7996" cy="30.25" rx="2.7" ry="3.9" fill="#075483"/>
+<ellipse id="Olho dir." cx="40.2" cy="30.25" rx="2.7" ry="3.9" fill="#075483"/>
+<ellipse id="Bochecha esq." cx="13.1998" cy="38.65" rx="4.2" ry="2.4" fill="#FFB5CE"/>
+<ellipse id="Bochecha dir." cx="46.8001" cy="38.65" rx="4.2" ry="2.4" fill="#FFB5CE"/>
+<path id="Sorriso" d="M21.0002 37.45C27.0002 44.65 33.0002 44.65 39.0002 37.45" stroke-width="2.30769" stroke-linecap="round" stroke="#075483"/>
+<path id="Cora&#195;&#167;&#195;&#163;o (rebento)" d="M29.9998 11.05C29.9998 11.05 23.9998 6.85 23.9998 3.61C23.9998 1.69 25.4398 0.25 27.2398 0.25C28.4398 0.25 29.5198 0.97 29.9998 1.93C30.4798 0.97 31.5598 0.25 32.7598 0.25C34.5598 0.25 35.9998 1.69 35.9998 3.61C35.9998 6.85 29.9998 11.05 29.9998 11.05Z" fill="#5EC6F1" stroke-width="0.5" stroke="#075483"/>
+</g>
+</svg>
