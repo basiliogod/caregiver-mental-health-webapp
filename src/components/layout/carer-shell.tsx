@@ -1,0 +1,89 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { NAVIGATION } from "@/features/bem-estar/content";
+import { Asset } from "./asset";
+import { ThemeToggle } from "./theme-toggle";
+import {
+  Bell,
+  BookOpen,
+  ChartNoAxesCombined,
+  House,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import { BackButton } from "./back-button";
+const NAV_ICONS: Record<string, LucideIcon> = {
+  "/inicio": House,
+  "/bem-estar": ChartNoAxesCombined,
+  "/recursos": BookOpen,
+  "/lembretes": Bell,
+};
+export function CarerShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const back =
+    pathname === "/bem-estar"
+      ? "/inicio"
+      : pathname.includes("/historico/")
+        ? "/bem-estar/historico"
+        : "/bem-estar";
+  return (
+    <>
+      <a href="#conteudo" className="skip-link">
+        Saltar para o conteúdo
+      </a>
+      <header className="app-header">
+        <div className="header-inner">
+          <BackButton href={back} />
+          <Link
+            href="/bem-estar"
+            className="brand"
+            aria-label="Cuidar de Quem Cuida — Bem-estar"
+          >
+            <Asset name="imgMascoteVetorial1" />
+            <span>CUIDAR DE QUEM CUIDA</span>
+          </Link>
+          <div className="header-actions">
+            <ThemeToggle />
+            <Link
+              className="min-h-11 min-w-11 flex items-center justify-center"
+              href="/perfil"
+              aria-label="Perfil"
+            >
+              <UserRound className="ui-icon" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main id="conteudo" className="app-main" tabIndex={-1}>
+        {children}
+      </main>
+      <nav className="bottom-nav" aria-label="Navegação principal">
+        <div className="nav-inner">
+          {NAVIGATION.map((item) => {
+            const Icon = NAV_ICONS[item.href];
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="nav-item"
+                aria-current={
+                  pathname.startsWith(item.href) ? "page" : undefined
+                }
+              >
+                <span className="nav-icon">
+                  {Icon ? (
+                    <Icon aria-hidden="true" />
+                  ) : (
+                    <Asset name="imgMascoteVetorial" />
+                  )}
+                </span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}
