@@ -11,3 +11,192 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Enums
+enum Role {
+  CUIDADOR
+  ADMINISTRADOR
+}
+
+enum TipoRemetente {
+  UTILIZADOR
+  ASSISTENTE
+  SISTEMA
+}
+
+enum CategoriaRecurso {
+  APOIO_PSICOLOGICO
+  ASSOCIACAO_CUIDADORES
+  SERVICO_SOCIAL
+  LINHA_EMERGENCIA
+}
+
+enum Sexo {
+  FEMININO
+  MASCULINO
+  OUTRO
+}
+
+enum ImpactoAlivio {
+  MELHOR
+  IGUAL
+  PIOR
+}
+
+enum EstadoAcompanhamento {
+  PENDENTE
+  CONTACTADO
+  EM_ACOMPANHAMENTO
+  RESOLVIDO
+}
+
+// Models
+model Utilizador {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CUIDADOR)
+  temaEscuro   Boolean  @default(false)
+  criadoEm     DateTime @default(now())
+
+  // Atributos do Cuidador
+  username                  String?
+  consentimentoAnonimizacao Boolean  @default(false)
+  preferenciasPeriodos      String[] @default(["week", "month", "quarter"])
+
+  // Relações do Cuidador
+  registosHumor        RegistoHumor[]
+  conversas            Conversa[]
+  configuracaoLembrete ConfiguracaoLembrete?
+  pessoasCuidadas      PessoaCuidada[]
+  alertasRecebidos     AlertaRiscoCuidador[] @relation("CuidadorAlertado")
+
+  // Relações do Administrador
+  alertasSupervisionados AlertaRiscoCuidador[] @relation("AdminSupervisor")
+  recursosGeridos        RecursoApoio[]
+
+  @@map("utilizadores")
+}
+
+model RegistoHumor {
+  id         String   @id @default(uuid())
+  recordedAt DateTime @default(now())
+  mood       Int // 1 a 5 
+  stress     Int // 1 a 5 
+  contextIds String[] 
+  note       String   @default("")
+
+  cuidadorId String
+  cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  @@map("registos_humor")
+}
+
+model PessoaCuidada {
+  id                 String   @id @default(uuid())
+  nome               String
+  idade              Int
+  sexo               Sexo
+  doencas            String[]
+  zonasCorpoAfetadas String[]
+  observacoesFisicas String?
+
+  cuidadorId String
+  cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  conversasContexto Conversa[]
+
+  @@map("pessoas_cuidadas")
+}
+
+model AlertaRiscoCuidador {
+  id           String               @id @default(uuid())
+  dataDetecao  DateTime             @default(now())
+  motivoAlerta String
+  estado       EstadoAcompanhamento @default(PENDENTE)
+  notaInterna  String?
+
+  cuidadorId String
+  cuidador   Utilizador @relation("CuidadorAlertado", fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  adminId String?
+  admin   Utilizador? @relation("AdminSupervisor", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@map("alertas_risco_cuidador")
+}
+
+model Conversa {
+  id                String   @id @default(uuid())
+  dataInicio        DateTime @default(now())
+  ativa             Boolean  @default(true)
+  contemAlertaCrise Boolean  @default(false)
+
+  cuidadorId String
+  cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  pessoaCuidadaId String?
+  pessoaCuidada   PessoaCuidada? @relation(fields: [pessoaCuidadaId], references: [id], onDelete: SetNull)
+
+  mensagens  Mensagem[]
+  exercicios ExercicioAlivio[]
+
+  @@map("conversas")
+}
+
+model Mensagem {
+  id                   String        @id @default(uuid())
+  conteudo             String
+  dataHoraMensagem     DateTime      @default(now())
+  remetente            TipoRemetente
+  acionaEncaminhamento Boolean       @default(false)
+
+  conversaId String
+  conversa   Conversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+
+  recursoEncaminhadoId String?
+  recursoEncaminhado   RecursoApoio? @relation(fields: [recursoEncaminhadoId], references: [id], onDelete: SetNull)
+
+  @@map("mensagens")
+}
+
+model RecursoApoio {
+  id                 String           @id @default(uuid())
+  nome               String
+  categoria          CategoriaRecurso
+  contactoTelefonico String
+  localizacao        String?
+  descricao          String
+  gratuito           Boolean          @default(true)
+
+  adminId String?
+  admin   Utilizador? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  mensagensOrigem Mensagem[]
+
+  @@map("recursos_apoio")
+}
+
+model ConfiguracaoLembrete {
+  id             String  @id @default(uuid())
+  ativo          Boolean @default(true)
+  frequenciaDias Int[]
+  horario        String
+
+  cuidadorId String     @unique
+  cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  @@map("configuracoes_lembrete")
+}
+
+model ExercicioAlivio {
+  id             String         @id @default(uuid())
+  titulo         String
+  duracaoMinutos Int            @default(2)
+  instrucoes     String
+  avaliacaoFinal ImpactoAlivio?
+
+  conversaId String?
+  conversa   Conversa? @relation(fields: [conversaId], references: [id], onDelete: SetNull)
+
+  @@map("exercicios_alivio")
+}
