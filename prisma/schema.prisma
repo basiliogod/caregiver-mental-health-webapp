@@ -60,7 +60,7 @@ model Utilizador {
   criadoEm     DateTime @default(now())
 
   // Atributos do Cuidador
-  username                  String?
+  username                  String?  @unique
   consentimentoAnonimizacao Boolean  @default(false)
   preferenciasPeriodos      String[] @default(["week", "month", "quarter"])
 
