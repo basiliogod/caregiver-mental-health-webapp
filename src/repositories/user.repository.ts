@@ -58,6 +58,19 @@ export class UserRepository {
   }
 
   /**
+   * Atualiza a preferência de modo escuro do utilizador
+   */
+  static async updateTemaEscuro(
+    id: string,
+    temaEscuro: boolean
+  ): Promise<Utilizador> {
+    return prisma.utilizador.update({
+      where: { id },
+      data: { temaEscuro },
+    });
+  }
+
+  /**
    * Elimina definitivamente o utilizador e todos os seus dados associados
    */
   static async deleteById(id: string): Promise<Utilizador> {
