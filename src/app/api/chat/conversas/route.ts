@@ -1,0 +1,114 @@
+import { NextResponse } from "next/server";
+import { getCurrentSession } from "@/lib/auth";
+import { ChatRepository } from "@/repositories/chat.repository";
+
+/**
+ * GET /api/chat/conversas
+ * Lista o histórico de conversas do cuidador autenticado 
+ */
+export async function GET() {
+  try {
+    const session = await getCurrentSession();
+    if (!session) {
+      return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+    }
+
+    const conversas = await ChatRepository.findAllConversasByCuidador(
+      session.userId
+    );
+
+    return NextResponse.json({ conversas }, { status: 200 });
+  } catch (error) {
+    console.error("Erro ao listar conversas:", error);
+    return NextResponse.json(
+      { error: "Erro interno ao obter o histórico de conversas." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * POST /api/chat/conversas
+ * Inicia uma nova sessão de conversa com acolhimento proativo do Lume
+ */
+export async function POST(request: Request) {
+  try {
+    const session = await getCurrentSession();
+    if (!session) {
+      return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { pessoaCuidadaId } = body;
+
+    // Validar se o dependente pertence ao cuidador, caso seja passado
+    let dependenteAtivo = null;
+    if (pessoaCuidadaId) {
+      const lista = await ChatRepository.getDependentesContexto(
+        session.userId,
+        pessoaCuidadaId
+      );
+      if (lista.length === 0) {
+        return NextResponse.json(
+          { error: "Pessoa cuidada inválida ou sem permissão." },
+          { status: 404 }
+        );
+      }
+      dependenteAtivo = lista[0];
+    } else {
+      // Se não for especificado, tenta associar automaticamente o primeiro dependente registado
+      const lista = await ChatRepository.getDependentesContexto(session.userId);
+      dependenteAtivo = lista[0] ?? null;
+    }
+
+    const saudacao = dependenteAtivo
+      ? `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Sei que estás a cuidar de ${dependenteAtivo.nome}. Como te sentes hoje?`
+      : `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Como te sentes hoje?`;
+
+    const novaConversa = await ChatRepository.createConversa(
+      session.userId,
+      dependenteAtivo?.id ?? null,
+      saudacao
+    );
+
+    return NextResponse.json(
+      {
+        message: "Conversa iniciada.",
+        conversa: novaConversa,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Erro ao criar conversa:", error);
+    return NextResponse.json(
+      { error: "Erro interno ao iniciar conversa." },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/chat/conversas
+ * Apaga todo o histórico de conversas do cuidador
+ */
+export async function DELETE() {
+  try {
+    const session = await getCurrentSession();
+    if (!session) {
+      return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+    }
+
+    await ChatRepository.deleteAllConversasByCuidador(session.userId);
+
+    return NextResponse.json(
+      { message: "Histórico de conversas eliminado com sucesso." },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Erro ao limpar histórico de conversas:", error);
+    return NextResponse.json(
+      { error: "Erro interno ao limpar o histórico." },
+      { status: 500 }
+    );
+  }
+}
