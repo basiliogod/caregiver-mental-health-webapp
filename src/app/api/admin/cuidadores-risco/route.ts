@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     if (session.role !== Role.ADMINISTRADOR) {
       return NextResponse.json(
         { error: "Acesso restrito a administradores." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
 
     const filtrosValidos = ["por_contactar", "contactados", "todos"] as const;
     const filtro = filtrosValidos.includes(
-      filtroNormalizado as (typeof filtrosValidos)[number]
+      filtroNormalizado as (typeof filtrosValidos)[number],
     )
       ? (filtroNormalizado as (typeof filtrosValidos)[number])
       : "por_contactar";
@@ -59,13 +59,14 @@ export async function GET(request: Request) {
         motivoAlerta: a.motivoAlerta,
         estado: a.estado,
         notaInterna: a.notaInterna,
+        contactadoEm: a.contactadoEm,
         nivelRisco,
         cuidador: {
           id: a.cuidador.id,
           pseudonimo:
             a.cuidador.username || `Cuidador #${a.cuidador.id.slice(0, 4)}`,
           contactoOfuscado: ofuscarEmail(a.cuidador.email),
-          ultimoRegistoEm: a.cuidador.registosHumor[0]?.recordedAt ?? null,
+          ultimoRegistoEm: a.cuidador.registosHumor[0]?.dataHora ?? null,
         },
       };
     });
@@ -76,14 +77,14 @@ export async function GET(request: Request) {
         totalAlertas: alertas.length,
         alertas,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     unstable_rethrow(error);
     console.error("Erro ao consultar cuidadores em risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar painel de risco." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     if (!email || !password) {
       return NextResponse.json(
         { error: "Por favor, introduza o e-mail e a palavra-passe." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -21,17 +21,24 @@ export async function POST(request: Request) {
     // Utilizador não existe
     if (!utilizador) {
       return NextResponse.json(
-        { error: "Credenciais inválidas. Verifique o e-mail e a palavra-passe." },
-        { status: 401 }
+        {
+          error: "Credenciais inválidas. Verifique o e-mail e a palavra-passe.",
+        },
+        { status: 401 },
       );
     }
 
     // Validar hash da palavra-passe
-    const isPasswordValid = await verifyPassword(password, utilizador.passwordHash);
+    const isPasswordValid = await verifyPassword(
+      password,
+      utilizador.passwordHash,
+    );
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: "Credenciais inválidas. Verifique o e-mail e a palavra-passe." },
-        { status: 401 }
+        {
+          error: "Credenciais inválidas. Verifique o e-mail e a palavra-passe.",
+        },
+        { status: 401 },
       );
     }
 
@@ -51,17 +58,16 @@ export async function POST(request: Request) {
           email: utilizador.email,
           username: utilizador.username,
           role: utilizador.role,
-          temaEscuro: utilizador.temaEscuro,
         },
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     unstable_rethrow(error);
     console.error("Erro no login:", error);
     return NextResponse.json(
       { error: "Erro interno ao iniciar sessão." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

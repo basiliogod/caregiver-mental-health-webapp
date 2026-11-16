@@ -18,6 +18,27 @@ enum Role {
   ADMINISTRADOR
 }
 
+enum NivelHumor {
+  MUITO_BAIXO
+  BAIXO
+  NEUTRO
+  BOM
+  MUITO_BOM
+}
+
+enum ContextoHumor {
+  CANSACO
+  FALTA_SONO
+  ACUMULACAO_TAREFAS
+  PREOCUPACAO
+  FALTA_APOIO
+  FALTA_TEMPO
+  SAUDE_PESSOA_CUIDADA
+  SOBRECARGA
+  SOLIDAO
+  OUTRO
+}
+
 enum TipoRemetente {
   UTILIZADOR
   ASSISTENTE
@@ -56,18 +77,16 @@ model Utilizador {
   email        String   @unique
   passwordHash String
   role         Role     @default(CUIDADOR)
-  temaEscuro   Boolean  @default(false)
   criadoEm     DateTime @default(now())
 
   // Atributos do Cuidador
   username                  String?  @unique
-  consentimentoAnonimizacao Boolean  @default(false)
-  preferenciasPeriodos      String[] @default(["week", "month", "quarter"])
+  consentimentoAnonimizacao Boolean?
 
   // Relações do Cuidador
   registosHumor        RegistoHumor[]
   conversas            Conversa[]
-  configuracaoLembrete ConfiguracaoLembrete?
+  configuracoesLembrete ConfiguracaoLembrete[]
   pessoasCuidadas      PessoaCuidada[]
   alertasRecebidos     AlertaRiscoCuidador[] @relation("CuidadorAlertado")
 
@@ -80,11 +99,11 @@ model Utilizador {
 
 model RegistoHumor {
   id         String   @id @default(uuid())
-  recordedAt DateTime @default(now())
-  mood       Int // 1 a 5 
-  stress     Int // 1 a 5 
-  contextIds String[] 
-  note       String   @default("")
+  dataHora DateTime @default(now())
+  nivel NivelHumor
+  nivelStress Int
+  tagsContexto ContextoHumor[] @default([])
+  notasOpcionais String?
 
   cuidadorId String
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
@@ -98,15 +117,26 @@ model PessoaCuidada {
   idade              Int
   sexo               Sexo
   doencas            String[]
-  zonasCorpoAfetadas String[]
   observacoesFisicas String?
 
   cuidadorId String
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
 
   conversasContexto Conversa[]
+  problemasFisicos ProblemaFisico[]
 
   @@map("pessoas_cuidadas")
+}
+
+model ProblemaFisico {
+  id String @id @default(uuid())
+  zona String
+  observacao String?
+  pessoaCuidadaId String
+  pessoaCuidada PessoaCuidada @relation(fields: [pessoaCuidadaId], references: [id], onDelete: Cascade)
+
+  @@unique([pessoaCuidadaId, zona])
+  @@map("problemas_fisicos")
 }
 
 model AlertaRiscoCuidador {
@@ -115,6 +145,7 @@ model AlertaRiscoCuidador {
   motivoAlerta String
   estado       EstadoAcompanhamento @default(PENDENTE)
   notaInterna  String?
+  contactadoEm DateTime?
 
   cuidadorId String
   cuidador   Utilizador @relation("CuidadorAlertado", fields: [cuidadorId], references: [id], onDelete: Cascade)
@@ -165,6 +196,7 @@ model RecursoApoio {
   categoria          CategoriaRecurso
   contactoTelefonico String
   localizacao        String?
+  horario            String?
   descricao          String
   gratuito           Boolean          @default(true)
 
@@ -180,9 +212,10 @@ model ConfiguracaoLembrete {
   id             String  @id @default(uuid())
   ativo          Boolean @default(true)
   frequenciaDias Int[]
-  horario        String
+  descricao      String
+  horarios       String[]
 
-  cuidadorId String     @unique
+  cuidadorId String
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
 
   @@map("configuracoes_lembrete")
@@ -195,8 +228,8 @@ model ExercicioAlivio {
   instrucoes     String
   avaliacaoFinal ImpactoAlivio?
 
-  conversaId String?
-  conversa   Conversa? @relation(fields: [conversaId], references: [id], onDelete: SetNull)
+  conversaId String
+  conversa   Conversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@map("exercicios_alivio")
 }

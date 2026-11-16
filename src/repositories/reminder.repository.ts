@@ -1,59 +1,35 @@
 import { prisma } from "@/lib/prisma";
-import { ConfiguracaoLembrete } from "@/generated/prisma/client";
-
-export interface UpsertLembreteInput {
-  cuidadorId: string;
-  ativo: boolean;
-  frequenciaDias: number[]; 
-  horario: string; 
-}
+import type { LembreteInput } from "@/lib/lembretes";
 
 export class ReminderRepository {
-  /**
-   * Obtém a configuração de lembretes do cuidador autenticado 
-   */
-  static async findByCuidador(
-    cuidadorId: string
-  ): Promise<ConfiguracaoLembrete | null> {
-    return prisma.configuracaoLembrete.findUnique({
+  static findByCuidador(cuidadorId: string) {
+    return prisma.configuracaoLembrete.findMany({
       where: { cuidadorId },
+      orderBy: { id: "asc" },
     });
   }
 
-  /**
-   * Cria ou atualiza a configuração de lembretes do cuidador
-   */
-  static async upsert(
-    data: UpsertLembreteInput
-  ): Promise<ConfiguracaoLembrete> {
-    return prisma.configuracaoLembrete.upsert({
-      where: { cuidadorId: data.cuidadorId },
-      create: {
-        cuidadorId: data.cuidadorId,
-        ativo: data.ativo,
-        frequenciaDias: data.frequenciaDias,
-        horario: data.horario,
-      },
-      update: {
-        ativo: data.ativo,
-        frequenciaDias: data.frequenciaDias,
-        horario: data.horario,
-      },
+  static findById(id: string, cuidadorId: string) {
+    return prisma.configuracaoLembrete.findFirst({ where: { id, cuidadorId } });
+  }
+
+  static create(cuidadorId: string, input: LembreteInput) {
+    return prisma.configuracaoLembrete.create({
+      data: { ...input, descricao: input.descricao.trim(), cuidadorId },
     });
   }
 
-  /**
-   * Elimina a configuração de lembretes do cuidador
-   */
-  static async deleteByCuidador(
-    cuidadorId: string
-  ): Promise<ConfiguracaoLembrete | null> {
-    try {
-      return await prisma.configuracaoLembrete.delete({
-        where: { cuidadorId },
-      });
-    } catch {
-      return null;
-    }
+  static async update(id: string, cuidadorId: string, input: LembreteInput) {
+    const rows = await prisma.configuracaoLembrete.updateManyAndReturn({
+      where: { id, cuidadorId },
+      data: { ...input, descricao: input.descricao.trim() },
+    });
+    return rows[0] ?? null;
+  }
+
+  static delete(id: string, cuidadorId: string) {
+    return prisma.configuracaoLembrete.deleteMany({
+      where: { id, cuidadorId },
+    });
   }
 }

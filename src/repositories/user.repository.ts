@@ -9,7 +9,6 @@ export interface CreateCuidadorInput {
 }
 
 export class UserRepository {
-
   /**
    * Procura um utilizador pelo endereço de e-mail
    */
@@ -54,19 +53,6 @@ export class UserRepository {
         consentimentoAnonimizacao: data.consentimentoAnonimizacao,
         role: Role.CUIDADOR,
       },
-    });
-  }
-
-  /**
-   * Atualiza a preferência de modo escuro do utilizador
-   */
-  static async updateTemaEscuro(
-    id: string,
-    temaEscuro: boolean
-  ): Promise<Utilizador> {
-    return prisma.utilizador.update({
-      where: { id },
-      data: { temaEscuro },
     });
   }
 
