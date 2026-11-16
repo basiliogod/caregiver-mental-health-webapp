@@ -209,12 +209,14 @@ export function History() {
               )}
             </div>
           )}
-          <p className="caption" role="status">
-            {filtered.length} {filtered.length === 1 ? "registo" : "registos"}
-            {filters.order === "asc"
-              ? " · Mais antigos primeiro"
-              : " · Mais recentes primeiro"}
-          </p>
+          {!result.loading && !result.error && (
+            <p className="caption" role="status">
+              {filtered.length} {filtered.length === 1 ? "registo" : "registos"}
+              {filters.order === "asc"
+                ? " · Mais antigos primeiro"
+                : " · Mais recentes primeiro"}
+            </p>
+          )}
           {result.loading ? (
             <DataState state="loading" />
           ) : result.error ? (
