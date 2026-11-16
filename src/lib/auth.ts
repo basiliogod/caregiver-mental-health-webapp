@@ -1,12 +1,13 @@
-import bcrypt from "bcryptjs";
+export { hashPassword, verifyPassword } from "./password";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { Role } from "@/generated/prisma/client";
 
-const SALT_ROUNDS = 10;
 const COOKIE_NAME = "cqc_session";
 
-const secretKey = process.env.JWT_SECRET || (() => { throw new Error("JWT_SECRET required"); })();
+const secretKey =
+  process.env.JWT_SECRET ||
+  (() => { throw new Error("JWT_SECRET required"); })();
 const encodedKey = new TextEncoder().encode(secretKey);
 
 export interface SessionPayload {
@@ -16,21 +17,10 @@ export interface SessionPayload {
   username?: string | null;
 }
 
-// Gera o hash seguro de uma palavra-passe 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS);
-}
-
-//Compara uma palavra-passe em texto limpo com o hash guardado na base de dados
-export async function verifyPassword(
-  password: string,
-  passwordHash: string
-): Promise<boolean> {
-  return bcrypt.compare(password, passwordHash);
-}
-
 // Cria o token JWT da sessão
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(
+  payload: SessionPayload,
+): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -40,7 +30,7 @@ export async function createSessionToken(payload: SessionPayload): Promise<strin
 
 // Valida e descodifica o token JWT da sessão
 export async function verifySessionToken(
-  token: string
+  token: string,
 ): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, encodedKey, {
@@ -51,7 +41,6 @@ export async function verifySessionToken(
     return null;
   }
 }
-
 
 // Guarda o cookie HttpOnly da sessão no Next.js
 export async function setSessionCookie(payload: SessionPayload): Promise<void> {
