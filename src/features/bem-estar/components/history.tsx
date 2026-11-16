@@ -8,7 +8,7 @@ import {
 } from "@/components/data-display/primitives";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { CONTEXTS, contextLabel } from "../content";
+import { contextLabel } from "../content";
 import { useWellbeing } from "../hooks/use-wellbeing";
 import { usePeriod } from "../hooks/use-period";
 import { useEntries } from "../hooks/use-entries";
@@ -26,12 +26,12 @@ import {
 } from "lucide-react";
 import type { MoodScore } from "../types";
 export function History() {
-  const { entries } = useWellbeing(),
+  const { entries, contexts } = useWellbeing(),
     search = useSearchParams(),
     router = useRouter(),
     pathname = usePathname();
   const { selection, query, setSelection, ready } = usePeriod("month");
-  const context = CONTEXTS.find((c) => c.id === search.get("context"))?.id;
+  const context = contexts.find((c) => c.id === search.get("context"))?.id;
   const filters: Filters = {
     query: search.get("q") ?? "",
     lowMood: search.get("lowMood") === "true",

@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
+  );
+});
+
 test("histórico abre no mês atual, navega e partilha o mês com a evolução", async ({
   page,
 }) => {

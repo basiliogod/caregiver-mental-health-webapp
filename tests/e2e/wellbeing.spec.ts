@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
+  );
+});
+
 test("registar, persistir, consultar e apagar com confirmação", async ({
   page,
 }) => {

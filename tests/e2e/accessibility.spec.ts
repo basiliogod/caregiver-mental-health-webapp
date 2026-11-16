@@ -1,4 +1,10 @@
 import { test, expect } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
+  );
+});
 import AxeBuilder from "@axe-core/playwright";
 
 test("acessibilidade nos dois temas e foco do painel", async ({ page }) => {

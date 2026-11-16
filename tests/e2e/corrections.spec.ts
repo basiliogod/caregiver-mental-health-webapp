@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
+  );
+});
+
 test("navegação alinhada, Voltar com 44px e cartões com espaçamento em mobile", async ({
   page,
 }) => {

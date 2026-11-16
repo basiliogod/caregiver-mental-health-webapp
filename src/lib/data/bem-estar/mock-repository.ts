@@ -157,6 +157,7 @@ export function createMockRepository(
         );
         return { ok: true, data: null };
       }),
+    getContexts: async () => ({ ok: true, data: [...CONTEXTS] }),
     getPreferences: () =>
       run("read", (data) => ({ ok: true, data: data.preferences })),
     savePreferences: (preferences) =>
