@@ -1,13 +1,17 @@
-import bcrypt from "bcryptjs";
+export { hashPassword, verifyPassword } from "./password";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { Role } from "@/generated/prisma/client";
 
-const SALT_ROUNDS = 10;
 const COOKIE_NAME = "cqc_session";
 
-const secretKey = process.env.JWT_SECRET || (() => { throw new Error("JWT_SECRET required"); })();
-const encodedKey = new TextEncoder().encode(secretKey);
+function sessionKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
+    throw new Error("JWT_SECRET deve estar definida com pelo menos 32 bytes UTF-8.");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export interface SessionPayload {
   userId: string;
@@ -16,32 +20,22 @@ export interface SessionPayload {
   username?: string | null;
 }
 
-// Gera o hash seguro de uma palavra-passe 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS);
-}
-
-//Compara uma palavra-passe em texto limpo com o hash guardado na base de dados
-export async function verifyPassword(
-  password: string,
-  passwordHash: string
-): Promise<boolean> {
-  return bcrypt.compare(password, passwordHash);
-}
-
 // Cria o token JWT da sessão
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(
+  payload: SessionPayload,
+): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(encodedKey);
+    .sign(sessionKey());
 }
 
 // Valida e descodifica o token JWT da sessão
 export async function verifySessionToken(
-  token: string
+  token: string,
 ): Promise<SessionPayload | null> {
+  const encodedKey = sessionKey();
   try {
     const { payload } = await jwtVerify(token, encodedKey, {
       algorithms: ["HS256"],
@@ -51,7 +45,6 @@ export async function verifySessionToken(
     return null;
   }
 }
-
 
 // Guarda o cookie HttpOnly da sessão no Next.js
 export async function setSessionCookie(payload: SessionPayload): Promise<void> {

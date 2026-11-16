@@ -1,5 +1,6 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
-import { getCurrentSession } from "@/lib/auth";
+import { getCuidador } from "@/lib/api-caregiver";
 import { MoodRepository } from "@/repositories/mood.repository";
 
 /**
@@ -8,24 +9,23 @@ import { MoodRepository } from "@/repositories/mood.repository";
  */
 export async function GET() {
   try {
-    const session = await getCurrentSession();
+    const session = await getCuidador();
     if (!session) {
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
-    const ultimoRegisto = await MoodRepository.findLatestByCuidador(
-      session.userId
-    );
+    const ultimoRegisto = await MoodRepository.findLatestByCuidador(session.id);
 
     return NextResponse.json(
       { registo: ultimoRegisto, entry: ultimoRegisto },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter último registo:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o último registo." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

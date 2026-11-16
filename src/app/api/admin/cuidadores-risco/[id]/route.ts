@@ -1,3 +1,6 @@
+import { unstable_rethrow } from "next/navigation";
+import { pontuacaoHumor } from "@/lib/humor";
+import { diaLisboa } from "@/lib/datas";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { AdminRepository, ofuscarEmail } from "@/repositories/admin.repository";
@@ -23,7 +26,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (session.role !== Role.ADMINISTRADOR) {
       return NextResponse.json(
         { error: "Acesso restrito a administradores." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -33,7 +36,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!alerta) {
       return NextResponse.json(
         { error: "Alerta de risco não encontrado." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -44,15 +47,15 @@ export async function GET(_request: Request, context: RouteContext) {
     >();
 
     for (const r of alerta.cuidador.registosHumor) {
-      const diaKey = r.recordedAt.toISOString().split("T")[0];
+      const diaKey = diaLisboa(r.dataHora);
       const atual = mapaDias.get(diaKey) ?? {
         data: diaKey,
         somaMood: 0,
         somaStress: 0,
         count: 0,
       };
-      atual.somaMood += r.mood;
-      atual.somaStress += r.stress;
+      atual.somaMood += pontuacaoHumor(r.nivel);
+      atual.somaStress += r.nivelStress;
       atual.count += 1;
       mapaDias.set(diaKey, atual);
     }
@@ -60,7 +63,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const evolucao14Dias = Array.from(mapaDias.values()).map((d) => ({
       data: d.data,
       humor: Number((d.somaMood / d.count).toFixed(1)),
-      stress: Number((d.somaStress / d.count).toFixed(1)),
+      nivelStress: Number((d.somaStress / d.count).toFixed(1)),
     }));
 
     const nivelRisco = alerta.motivoAlerta.includes("|")
@@ -75,6 +78,7 @@ export async function GET(_request: Request, context: RouteContext) {
           motivos: alerta.motivoAlerta.split(" | "),
           estado: alerta.estado,
           notaInterna: alerta.notaInterna,
+          contactadoEm: alerta.contactadoEm,
           nivelRisco,
           acompanhadoPor: alerta.admin
             ? {
@@ -95,20 +99,21 @@ export async function GET(_request: Request, context: RouteContext) {
               idade: p.idade,
               sexo: p.sexo,
               doencas: p.doencas,
-              zonasCorpoAfetadas: p.zonasCorpoAfetadas,
+              problemasFisicos: p.problemasFisicos,
               observacoesFisicas: p.observacoesFisicas,
             })),
           },
           evolucao14Dias,
         },
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter detalhe do cuidador em risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar detalhe do caso." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -127,7 +132,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (session.role !== Role.ADMINISTRADOR) {
       return NextResponse.json(
         { error: "Acesso restrito a administradores." },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -137,7 +142,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (!existente) {
       return NextResponse.json(
         { error: "Alerta de risco não encontrado." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -153,14 +158,14 @@ export async function PATCH(request: Request, context: RouteContext) {
           error:
             "Estado inválido. Valores permitidos: PENDENTE, CONTACTADO, EM_ACOMPANHAMENTO, RESOLVIDO.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     if (notaInterna !== undefined && typeof notaInterna !== "string") {
       return NextResponse.json(
         { error: "A nota interna deve ser texto." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -175,13 +180,14 @@ export async function PATCH(request: Request, context: RouteContext) {
         message: "Acompanhamento atualizado com sucesso.",
         alerta: atualizado,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao atualizar alerta de risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao atualizar o acompanhamento." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

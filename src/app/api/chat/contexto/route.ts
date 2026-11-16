@@ -1,9 +1,13 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
-import { PessoaCuidada } from "@/generated/prisma/client";
 
-function formatarResumoClinico(dependentes: PessoaCuidada[]): string {
+function formatarResumoClinico(
+  dependentes: Awaited<
+    ReturnType<typeof ChatRepository.getDependentesContexto>
+  >,
+): string {
   if (dependentes.length === 0) {
     return "O cuidador ainda não registou perfis de pessoas cuidadas.";
   }
@@ -11,10 +15,17 @@ function formatarResumoClinico(dependentes: PessoaCuidada[]): string {
   return dependentes
     .map((p) => {
       const doencasStr =
-        p.doencas.length > 0 ? p.doencas.join(", ") : "sem patologias registadas";
+        p.doencas.length > 0
+          ? p.doencas.join(", ")
+          : "sem patologias registadas";
       const zonasStr =
-        p.zonasCorpoAfetadas.length > 0
-          ? p.zonasCorpoAfetadas.join(", ")
+        p.problemasFisicos.length > 0
+          ? p.problemasFisicos
+              .map(
+                (problema) =>
+                  `${problema.zona}${problema.observacao ? `: ${problema.observacao}` : ""}`,
+              )
+              .join(", ")
           : "nenhuma zona corporal assinalada";
       const obsStr = p.observacoesFisicas
         ? ` Observações físicas: ${p.observacoesFisicas}.`
@@ -27,7 +38,7 @@ function formatarResumoClinico(dependentes: PessoaCuidada[]): string {
 
 /**
  * GET /api/chat/contexto
- * Devolve os dados resumidos do(s) dependente(s) ativo(s) para injetar no assistente Lume 
+ * Devolve os dados resumidos do(s) dependente(s) ativo(s) para injetar no assistente Lume
  */
 export async function GET(request: Request) {
   try {
@@ -41,13 +52,13 @@ export async function GET(request: Request) {
 
     const dependentes = await ChatRepository.getDependentesContexto(
       session.userId,
-      dependenteId
+      dependenteId,
     );
 
     if (dependenteId && dependentes.length === 0) {
       return NextResponse.json(
         { error: "Pessoa cuidada não encontrada ou sem permissão de acesso." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -59,13 +70,14 @@ export async function GET(request: Request) {
         dependenteAtivo: dependentes[0] ?? null,
         contextoPrompt,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter contexto do chat:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar contexto clínico." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

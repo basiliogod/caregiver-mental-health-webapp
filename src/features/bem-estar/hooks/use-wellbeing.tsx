@@ -11,7 +11,12 @@ import {
 import { wellbeingService } from "@/lib/data/bem-estar/service";
 import type { WellbeingRepository } from "@/lib/data/bem-estar/contracts";
 import { DEFAULT_PREFERENCES } from "../content";
-import type { DataError, MoodEntry, PeriodPreferences } from "../types";
+import type {
+  ContextId,
+  DataError,
+  MoodEntry,
+  PeriodPreferences,
+} from "../types";
 
 type Actions = Pick<
   WellbeingRepository,
@@ -19,6 +24,7 @@ type Actions = Pick<
 >;
 interface DataState {
   entries: MoodEntry[];
+  contexts: { id: ContextId; label: string }[];
   preferences: PeriodPreferences;
   loading: boolean;
   error: DataError | null;
@@ -30,6 +36,7 @@ const Context = createContext<WellbeingContext | null>(null);
 export function WellbeingProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DataState>({
     entries: [],
+    contexts: [],
     preferences: [...DEFAULT_PREFERENCES],
     loading: true,
     error: null,
@@ -42,10 +49,12 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
     inFlight.current = Promise.all([
       wellbeingService.listEntries(),
       wellbeingService.getPreferences(),
+      wellbeingService.getContexts(),
     ])
-      .then(([entries, preferences]) => {
+      .then(([entries, preferences, contexts]) => {
         if (startedAt !== revision.current) return;
         setState((previous) => ({
+          contexts: contexts.ok ? contexts.data : previous.contexts,
           entries: entries.ok ? entries.data : previous.entries,
           preferences: preferences.ok ? preferences.data : previous.preferences,
           loading: false,
@@ -53,7 +62,9 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
             ? entries.error
             : !preferences.ok
               ? preferences.error
-              : null,
+              : !contexts.ok
+                ? contexts.error
+                : null,
         }));
       })
       .finally(() => {

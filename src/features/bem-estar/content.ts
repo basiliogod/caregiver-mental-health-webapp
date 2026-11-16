@@ -20,11 +20,11 @@ export const STRESS = [
 export const CONTEXTS: readonly { id: ContextId; label: string }[] = [
   { id: "fatigue", label: "Cansaço" },
   { id: "sleep", label: "Falta de sono" },
-  { id: "tasks", label: "Muitas tarefas" },
+  { id: "tasks", label: "Acumulação de tarefas" },
   { id: "worry", label: "Preocupação" },
   { id: "support", label: "Falta de apoio" },
   { id: "time", label: "Falta de tempo" },
-  { id: "health", label: "Saúde do familiar" },
+  { id: "health", label: "Saúde da pessoa cuidada" },
   { id: "overload", label: "Sobrecarga" },
   { id: "loneliness", label: "Solidão" },
   { id: "other", label: "Outro" },

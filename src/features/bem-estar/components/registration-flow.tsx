@@ -7,7 +7,7 @@ import {
 } from "@/components/data-display/primitives";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { CONTEXTS, MOODS, STRESS } from "../content";
+import { MOODS, STRESS } from "../content";
 import { dayKey } from "../selectors";
 import { useWellbeing } from "../hooks/use-wellbeing";
 import type { ContextId, MoodEntry, MoodScore, StressScore } from "../types";
@@ -16,7 +16,7 @@ import { MoodEntryDetails } from "./mood-entry";
 import { DataBoundary } from "./data-boundary";
 import { ChevronLeft, CircleCheck } from "lucide-react";
 export function RegistrationFlow() {
-  const { createEntry } = useWellbeing();
+  const { createEntry, contexts: catalog } = useWellbeing();
   const [step, setStep] = useState(1),
     [mood, setMood] = useState<MoodScore | null>(null),
     [stress, setStress] = useState<StressScore | null>(null);
@@ -173,7 +173,7 @@ export function RegistrationFlow() {
             {step === 3 && (
               <>
                 <ContextSelector
-                  options={CONTEXTS}
+                  options={catalog}
                   value={contexts}
                   onChange={setContexts}
                   disabled={pending}

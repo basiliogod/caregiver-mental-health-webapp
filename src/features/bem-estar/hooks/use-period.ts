@@ -6,10 +6,20 @@ import type { Period, PeriodSelection } from "../types";
 import { calendarDate, dateKey, dayKey, isDateKey } from "../selectors";
 export function usePeriod(defaultPeriod: Period = INITIAL_SELECTION.period) {
   const [today, setToday] = useState<string | null>(null);
+  const [demonstration, setDemonstration] = useState(false);
   useEffect(() => {
-    void Promise.resolve().then(() =>
-      setToday(dayKey(new Date().toISOString())),
-    );
+    void Promise.resolve().then(() => {
+      setToday(dayKey(new Date().toISOString()));
+      const scenario = new URLSearchParams(window.location.search).get(
+        "scenario",
+      );
+      setDemonstration(
+        process.env.NODE_ENV === "development" &&
+          scenario !== "live" &&
+          (!!scenario ||
+            !!window.sessionStorage.getItem("cqc.wellbeing.scenario")),
+      );
+    });
   }, []);
   const params = useSearchParams(),
     router = useRouter(),
@@ -17,7 +27,8 @@ export function usePeriod(defaultPeriod: Period = INITIAL_SELECTION.period) {
   const requested = params.get("period");
   const period =
     PERIODS.find((p) => p.value === requested)?.value ?? defaultPeriod;
-  const needsToday = period !== "week" && period !== "fortnight";
+  const needsToday =
+    !demonstration || (period !== "week" && period !== "fortnight");
   const fallback = needsToday
     ? (today ?? INITIAL_SELECTION.anchor)
     : INITIAL_SELECTION.anchor;
