@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { UserRepository } from "@/repositories/user.repository";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
@@ -94,6 +95,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro no registo:", error);
     return NextResponse.json(
       { error: "Erro interno ao criar conta. Tente novamente." },

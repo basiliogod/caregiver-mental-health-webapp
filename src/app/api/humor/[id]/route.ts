@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { MoodRepository } from "@/repositories/mood.repository";
@@ -39,6 +40,7 @@ export async function GET(_request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter registo de humor:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o registo." },
@@ -82,6 +84,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao eliminar registo de humor:", error);
     return NextResponse.json(
       { error: "Não foi possível eliminar o registo. Tente novamente." },

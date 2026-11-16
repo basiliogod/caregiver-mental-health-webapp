@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ResourceRepository } from "@/repositories/resource.repository";
@@ -69,6 +70,7 @@ export async function GET(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao listar recursos:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o diretório de recursos." },
@@ -160,6 +162,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao criar recurso:", error);
     return NextResponse.json(
       { error: "Erro interno ao guardar o recurso." },

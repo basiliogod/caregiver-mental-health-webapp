@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { AdminRepository, ofuscarEmail } from "@/repositories/admin.repository";
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao consultar cuidadores em risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar painel de risco." },

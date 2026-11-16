@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { UserRepository } from "@/repositories/user.repository";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro no login:", error);
     return NextResponse.json(
       { error: "Erro interno ao iniciar sessão." },

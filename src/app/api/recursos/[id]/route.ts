@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ResourceRepository } from "@/repositories/resource.repository";
@@ -39,6 +40,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
     return NextResponse.json({ recurso }, { status: 200 });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter detalhe do recurso:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o recurso." },
@@ -144,6 +146,7 @@ export async function PUT(request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao atualizar recurso:", error);
     return NextResponse.json(
       { error: "Erro interno ao atualizar o recurso." },
@@ -187,6 +190,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao remover recurso:", error);
     return NextResponse.json(
       { error: "Erro interno ao remover o recurso." },

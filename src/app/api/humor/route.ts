@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { MoodRepository } from "@/repositories/mood.repository";
@@ -67,6 +68,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ registos, entries: registos }, { status: 200 });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao listar histórico de humor:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o histórico de registos." },
@@ -136,6 +138,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao guardar registo de humor:", error);
     return NextResponse.json(
       { error: "Não foi possível guardar o registo. Tente novamente." },
@@ -162,6 +165,7 @@ export async function DELETE() {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao limpar histórico de humor:", error);
     return NextResponse.json(
       { error: "Erro interno ao limpar o histórico." },

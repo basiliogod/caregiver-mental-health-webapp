@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { PessoaCuidadaRepository } from "@/repositories/dependent.repository";
@@ -22,6 +23,7 @@ export async function GET() {
 
     return NextResponse.json({ dependentes }, { status: 200 });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao listar pessoas cuidadas:", error);
     return NextResponse.json(
       { error: "Erro interno ao obter lista de pessoas cuidadas." },
@@ -104,6 +106,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao criar pessoa cuidada:", error);
     return NextResponse.json(
       { error: "Erro interno ao guardar os dados da pessoa cuidada." },

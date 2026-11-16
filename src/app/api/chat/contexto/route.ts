@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
@@ -62,6 +63,7 @@ export async function GET(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter contexto do chat:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar contexto clínico." },

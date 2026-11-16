@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { UserRepository } from "@/repositories/user.repository";
@@ -26,7 +27,8 @@ export async function GET() {
       },
       { status: 200 }
     );
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error);
     return NextResponse.json({ user: null }, { status: 500 });
   }
 }
@@ -65,6 +67,7 @@ export async function PATCH(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao atualizar preferência de tema:", error);
     return NextResponse.json(
       { error: "Erro interno ao atualizar preferência de tema." },

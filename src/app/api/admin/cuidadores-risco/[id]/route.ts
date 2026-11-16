@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { AdminRepository, ofuscarEmail } from "@/repositories/admin.repository";
@@ -105,6 +106,7 @@ export async function GET(_request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter detalhe do cuidador em risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar detalhe do caso." },
@@ -178,6 +180,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao atualizar alerta de risco:", error);
     return NextResponse.json(
       { error: "Erro interno ao atualizar o acompanhamento." },

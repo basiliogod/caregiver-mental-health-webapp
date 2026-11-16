@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao registar feedback da micropausa:", error);
     return NextResponse.json(
       { error: "Erro interno ao guardar a avaliação da micropausa." },

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { PessoaCuidadaRepository } from "@/repositories/dependent.repository";
@@ -39,6 +40,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
     return NextResponse.json({ dependente }, { status: 200 });
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter pessoa cuidada:", error);
     return NextResponse.json(
       { error: "Erro interno ao obter os dados do dependente." },
@@ -139,6 +141,7 @@ export async function PUT(request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao atualizar pessoa cuidada:", error);
     return NextResponse.json(
       { error: "Erro interno ao atualizar o perfil." },
@@ -182,6 +185,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao remover pessoa cuidada:", error);
     return NextResponse.json(
       { error: "Erro interno ao remover o perfil." },

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { MoodRepository } from "@/repositories/mood.repository";
@@ -22,6 +23,7 @@ export async function GET() {
       { status: 200 }
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao obter último registo:", error);
     return NextResponse.json(
       { error: "Erro interno ao carregar o último registo." },
