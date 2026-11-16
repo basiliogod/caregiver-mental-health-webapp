@@ -2,15 +2,13 @@ import { Faker, pt_PT, en } from "@faker-js/faker";
 import { PrismaClient, Prisma, Role } from "../../src/generated/prisma/client";
 import { hashPassword } from "../../src/lib/password";
 import { diaLisboa } from "../../src/lib/datas";
+import { obterPasswordSeed } from "../seed-password";
 /**
  * Expõe o utilitário partilhado para agrupar eventos pelo dia civil em Lisboa.
  * @param date - Instante a converter para o calendário local.
  * @returns O dia no formato YYYY-MM-DD.
  */
 export { diaLisboa } from "../../src/lib/datas";
-
-/** Palavra-passe comum às contas de demonstração, destinada a desenvolvimento e testes. */
-export const PASSWORD_TESTE = (process.env.SEED_PASSWORD ?? (() => { throw new Error("SEED_PASSWORD required"); })());
 
 /** Limiares configuráveis para construir e validar cenários de risco de demonstração. */
 export interface ParametrosRisco {
@@ -66,6 +64,7 @@ export async function criarContexto(
     risco?: Partial<ParametrosRisco>;
   } = {},
 ): Promise<FactoryContext> {
+  const password = obterPasswordSeed();
   const faker = new Faker({ locale: [pt_PT, en] });
   faker.seed(options.seed ?? 20261116);
   const referencia = options.referencia ?? new Date("2026-11-16T12:00:00Z");
@@ -94,7 +93,7 @@ export async function criarContexto(
     faker,
     referencia,
     risco,
-    passwordHash: await hashPassword(PASSWORD_TESTE),
+    passwordHash: await hashPassword(password),
   };
 }
 

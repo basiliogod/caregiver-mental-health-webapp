@@ -5,10 +5,13 @@ import { Role } from "@/generated/prisma/client";
 
 const COOKIE_NAME = "cqc_session";
 
-const secretKey =
-  process.env.JWT_SECRET ||
-  (() => { throw new Error("JWT_SECRET required"); })();
-const encodedKey = new TextEncoder().encode(secretKey);
+function sessionKey(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
+    throw new Error("JWT_SECRET deve estar definida com pelo menos 32 bytes UTF-8.");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export interface SessionPayload {
   userId: string;
@@ -25,13 +28,14 @@ export async function createSessionToken(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(encodedKey);
+    .sign(sessionKey());
 }
 
 // Valida e descodifica o token JWT da sessão
 export async function verifySessionToken(
   token: string,
 ): Promise<SessionPayload | null> {
+  const encodedKey = sessionKey();
   try {
     const { payload } = await jwtVerify(token, encodedKey, {
       algorithms: ["HS256"],

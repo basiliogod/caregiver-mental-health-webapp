@@ -192,10 +192,18 @@ Executar depois o mesmo `npx prisma db seed`. A limpeza continua a abranger todo
 
 | Papel | Email | Palavra-passe |
 | --- | --- | --- |
-| Administrador | `admin@cqc.example.test` | `` |
-| Cuidador | `cuidador@cqc.example.test` | `` |
+| Administrador | `admin@cqc.example.test` | Definida em `SEED_PASSWORD` |
+| Cuidador | `cuidador@cqc.example.test` | Definida em `SEED_PASSWORD` |
 
 Estas contas destinam-se apenas a desenvolvimento e demonstração. Os restantes utilizadores têm emails sintéticos gerados pela factory e a mesma palavra-passe de teste. O hash usa a função partilhada da aplicação, com bcrypt e custo 10.
+
+Antes de executar o seed, definir `SEED_PASSWORD` no `.env` local (mínimo de 16 caracteres, máximo de 72 bytes UTF-8). Os testes E2E das contas semeadas usam essa mesma variável; os testes de integração e as contas temporárias geram credenciais aleatórias em cada execução. Não existe uma palavra-passe por defeito.
+
+Definir também `JWT_SECRET` no ambiente do servidor, com pelo menos 32 bytes aleatórios. Gerar cada valor separadamente com `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` e guardá-lo apenas no `.env` ignorado pelo Git ou no gestor de segredos do ambiente. A autenticação recusa uma chave ausente ou curta.
+
+Credenciais anteriormente publicadas devem ser substituídas em todos os ambientes que as utilizaram. Alterar `JWT_SECRET` invalida as sessões anteriores. Atualizar a palavra-passe das contas já existentes; alterar apenas `SEED_PASSWORD` não altera os hashes guardados na BD. Numa BD descartável de desenvolvimento, executar novamente o seed repõe as contas com a nova credencial, apagando os restantes dados aplicacionais.
+
+Antes de publicar alterações, executar `gitleaks git . --log-opts=--all --redact`. A configuração `.gitleaks.toml` inclui as regras oficiais e uma regra adicional para palavras-passe e chaves JWT literais no código e nos testes. Manter os valores reais fora dos commits, incluindo exemplos e documentação.
 
 ### Segurança da execução
 

@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,9 +24,12 @@ describe
       ),
     });
     const previousEnv = process.env.SEED_ENV;
+    const previousPassword = process.env.SEED_PASSWORD;
+    const password = randomBytes(32).toString("base64url");
 
     beforeAll(async () => {
       process.env.SEED_ENV = "test";
+      process.env.SEED_PASSWORD = password;
       await sql.connect();
       await sql.query(`CREATE SCHEMA "${schema}"`);
       await sql.query(`SET search_path TO "${schema}"`);
@@ -68,6 +71,8 @@ describe
       await sql.end();
       if (previousEnv === undefined) delete process.env.SEED_ENV;
       else process.env.SEED_ENV = previousEnv;
+      if (previousPassword === undefined) delete process.env.SEED_PASSWORD;
+      else process.env.SEED_PASSWORD = previousPassword;
     });
 
     async function snapshot() {
@@ -205,7 +210,7 @@ describe
       const admin = await prisma.utilizador.findUniqueOrThrow({
         where: { email: "admin@cqc.example.test" },
       });
-      expect(await verifyPassword((process.env.SEED_PASSWORD ?? (() => { throw new Error("SEED_PASSWORD required"); })()), admin.passwordHash)).toBe(
+      expect(await verifyPassword(password, admin.passwordHash)).toBe(
         true,
       );
       expect(admin.username).toBeNull();

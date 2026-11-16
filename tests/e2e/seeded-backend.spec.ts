@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
+import { obterPasswordSeed } from "../../prisma/seed-password";
 
 test.skip(
   !process.env.DATABASE_URL,
@@ -11,7 +13,7 @@ test("percurso HTTP, relações, isolamento e eliminação de conta", async ({
   playwright,
 }) => {
   const email = `verificacao.${Date.now()}@example.test`;
-  const password = globalThis.crypto.randomUUID();
+  const password = randomBytes(32).toString("base64url");
   const registo = await page.request.post("/api/auth/register", {
     data: {
       email,
@@ -154,10 +156,11 @@ test("percurso HTTP, relações, isolamento e eliminação de conta", async ({
 });
 
 test("contas semeadas e acompanhamento administrativo", async ({ page }) => {
+  const password = obterPasswordSeed();
   expect(
     (
       await page.request.post("/api/auth/login", {
-        data: { email: "cuidador@cqc.example.test", password: (process.env.SEED_PASSWORD ?? (() => { throw new Error("SEED_PASSWORD required"); })()) },
+        data: { email: "cuidador@cqc.example.test", password },
       })
     ).status(),
   ).toBe(200);
@@ -171,7 +174,7 @@ test("contas semeadas e acompanhamento administrativo", async ({ page }) => {
   expect(
     (
       await page.request.post("/api/auth/login", {
-        data: { email: "admin@cqc.example.test", password: (process.env.SEED_PASSWORD ?? (() => { throw new Error("SEED_PASSWORD required"); })()) },
+        data: { email: "admin@cqc.example.test", password },
       })
     ).status(),
   ).toBe(200);
