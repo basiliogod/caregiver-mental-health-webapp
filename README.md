@@ -321,7 +321,7 @@ npm test
 
 Os testes de integração usam um schema PostgreSQL temporário quando `DATABASE_URL` está definida. Verificam migrações, reprodução, rollback, concorrência e cascatas, e removem esse schema no fim.
 
-Para verificar os percursos da aplicação, usar `npm run test:e2e` com as migrações e o seed aplicados. Os testes HTTP criam contas temporárias e atualizam um alerta de demonstração. Executar o seed novamente depois da suite para repor o conjunto inicial.
+Para verificar os percursos da aplicação, usar `npm run test:e2e`. A suite cria um schema PostgreSQL temporário, aplica as migrações nesse schema e inicia um servidor isolado. Não executa seeders nem altera os dados de desenvolvimento. O schema é removido no fim.
 
 ## Comandos da aplicação
 
@@ -353,55 +353,61 @@ npm start
 
 O `.gitignore` exclui dependências, builds, caches, logs, ficheiros de ambiente locais e o cliente Prisma gerado. O `.env.example`, o `package-lock.json`, o schema e as migrações devem ser mantidos no Git.
 
-## Módulo de Bem-estar (frontend)
+## Módulo de Bem-estar
 
-Abrir `http://localhost:3000/bem-estar` depois de `npm run dev`. A raiz redireciona para este módulo. O percurso normal usa PostgreSQL através das APIs autenticadas. O catálogo de contextos é obtido em `/api/humor/contextos`. As preferências dos períodos e o tema ficam no cliente.
+As páginas em `/bem-estar` usam Server Components e leem diretamente o serviço em `src/lib/bem-estar/service.ts`. O serviço é exclusivo do servidor e também é usado pelas APIs e Server Actions. A sessão é verificada em cada operação; o cuidador nunca é escolhido por um ID vindo do navegador.
 
-O seed cobre os 120 dias anteriores à data de referência configurada. O painel normal abre no período atual. Os mocks continuam disponíveis em desenvolvimento com `?scenario=demo`, usando os dados de maio–outubro de 2026 e a semana inicial de 26 de outubro. O cenário fica ativo no separador durante a navegação. Usar `?scenario=live` para voltar ao backend.
+- O servidor valida os pedidos, consulta os registos, pesquisa notas/contextos/datas e calcula médias, séries, destaques, coincidências e padrões por dia da semana.
+- O navegador mantém apenas o preenchimento do formulário, diálogos, seletores e interação Recharts. Os detalhes dos tooltips são preparados no servidor.
+- O catálogo em `src/lib/bem-estar/catalog.ts` reúne escalas, períodos, predefinições e limiares. Os contextos provêm do enum Prisma e dos rótulos em `src/lib/humor.ts`.
+- As três preferências de períodos ficam em `preferencias_bem_estar`, por cuidador. Sem preferências guardadas usa-se semana/mês/três meses. As preferências antigas do localStorage não são importadas automaticamente, pois não identificam o titular da conta. O tema continua no navegador.
+- Os mocks e fixtures são usados apenas em testes. Parâmetros `scenario` não ativam dados demonstrativos na aplicação.
 
-As preferências dos períodos usam `cqc.wellbeing.preferences.v1`, aproveitando preferências locais antigas quando existirem. O tema usa `theme`. Os mocks usam `cqc.wellbeing.v1` e os cenários isolados continuam em memória. As datas são apresentadas em `Europe/Lisbon`.
+### Contratos HTTP
 
-### Arquitetura
+| Rota | Comportamento |
+| --- | --- |
+| `GET /api/humor/catalogo` | Escalas, contextos, períodos, predefinições e limiares. |
+| `GET /api/humor/contextos` | Catálogo de contextos, compatível com o contrato anterior. |
+| `GET /api/humor` | Histórico autenticado com filtros, ordenação e pesquisa. |
+| `POST /api/humor` | `nivel` como enum, `nivelStress` inteiro 1–5, `tagsContexto` opcional (predefinição `[]`), `notasOpcionais` opcional e `dataHora` opcional em ISO com fuso explícito. |
+| `GET /api/humor/evolucao` | Mantém métricas existentes e acrescenta pontos agregados, destaques e padrões por dia da semana. |
+| `GET/PUT /api/humor/preferencias` | `{ periodos: [periodo1, periodo2, periodo3] }`, com três períodos distintos. |
+| `GET /api/humor/ultimo` | Último registo próprio, ou `null`. |
+| `GET/DELETE /api/humor/[id]` | Consulta/eliminação de um registo próprio. |
+| `DELETE /api/humor` | Eliminação de todo o histórico próprio. |
 
-- `src/features/bem-estar/`: componentes, hooks, tipos e cálculos do módulo.
-- `src/lib/data/bem-estar/`: interface assíncrona, serviço, adaptador HTTP e repositório mock. O adaptador converte os contratos portugueses do backend para os tipos visuais existentes; Prisma fica no backend.
-- `src/components/ui/`: componentes shadcn/ui Base UI; gráficos com Recharts 3.
-- `src/components/layout/` e `src/components/data-display/`: shell e apresentação reutilizável.
-- `public/assets/cqc/`: assets vetoriais exportados do Figma, usados localmente.
+Erros usam `{ error, code, fields? }` e estados HTTP `400`, `401`, `403`, `404` ou `500`. Os aliases anteriores `registo/entry` e `registos/entries` mantêm-se.
 
-Início, Lume, Recursos, Lembretes e Perfil têm páginas temporárias. Autenticação e funcionalidades desses módulos ficam fora desta implementação.
+As páginas usam `period` e `anchor` no URL; semanas começam à segunda-feira e meses são de calendário. Intervalos explícitos usam `from/to`. Na API de evolução, `periodo` sem `anchor` conserva as janelas móveis existentes; com `anchor` usa calendário; `periodo=custom` exige `from/to`. O fuso é `Europe/Lisbon`. As médias ponderam os registos existentes, sem preencher lacunas com zero.
+
+### Configuração e migração
+
+Depois de obter as alterações, aplicar a migração aditiva e gerar o cliente, usando a versão de Prisma instalada no projeto:
+
+```powershell
+npx prisma migrate deploy
+npx prisma generate
+npm run dev
+```
+
+Não é necessário executar seeders. A migração acrescenta apenas a tabela de preferências e preserva os registos existentes.
+
+O Next.js expande `$` nos ficheiros `.env`: para uma chave JWT literal com esse carácter usar `\$`. O requisito é de pelo menos 32 **bytes UTF-8 efetivamente carregados**, não 32 bits. Não partilhar nem versionar o valor.
 
 ### Verificação
 
-Os ícones de interface usam Lucide; as expressões de humor e a mascote mantêm os assets do Figma. Os destaques mostram o dia mais recente em caso de empate e permitem consultar todos os resultados. Os tooltips dos gráficos mantêm a agregação do período e listam os registos que compõem cada ponto, incluindo notas.
-
-O Histórico abre no mês atual e permite navegar ou escolher outro mês/ano. A seleção mensal é preservada ao abrir a Evolução. Para consultar os mocks de outubro de 2026, selecionar esse mês; meses sem registos apresentam estado vazio. O detalhe do gráfico usa o mesmo Tooltip no hover e no toque.
-
-```bash
-npm test
+```powershell
 npm run typecheck
 npm run lint
 npm run build
-npx playwright install chromium
 npm run test:e2e
 ```
 
-Vitest cobre cálculos, datas, filtros e o contrato de persistência. Playwright cobre percursos completos, erros recuperáveis, preferências, screenshots a 320/390/440/1440 px e acessibilidade com axe nos dois temas. Os resultados ficam em `test-results/`, ignorada pelo Git. O servidor existente na porta 3000 é reutilizado.
+Os testes E2E criam primeiro um build de produção isolado e iniciam um servidor na porta 3107, usam `.next-e2e/` e um schema PostgreSQL temporário. Requerem a ligação de desenvolvimento em `DATABASE_URL`, mas não uma BD previamente semeada ou `SEED_PASSWORD`. Cobrem login real, isolamento, validação, Server Actions, preferências, pesquisa, navegação e revisão visual/acessibilidade nos dois temas. Capturas e traces ficam em `test-results/`.
 
-No VS Code, usar **Mobile Preview: Show** e indicar `http://localhost:3000/bem-estar`. A comparação principal usa 440 × 956 px; a barra de estado do dispositivo do Figma não é parte da aplicação web.
+Os testes unitários do módulo podem ser executados sem chamar a suite de factories/seeders:
 
-### Cenários de desenvolvimento
-
-Acrescentar um dos parâmetros seguintes ao URL ao abrir/atualizar a página. Estes cenários só estão ativos com `next dev`; não existem controlos técnicos no fluxo normal.
-
-| Parâmetro | Comportamento |
-| --- | --- |
-| `?scenario=empty` | Coleção vazia isolada em memória. |
-| `?scenario=one` | Apenas o registo de 26 de outubro, isolado em memória. |
-| `?scenario=loading` | Atraso de leitura de 2 segundos. |
-| `?scenario=error-read` | A primeira leitura falha; repetir recupera. |
-| `?scenario=error-save` | A primeira gravação falha, preservando o preenchimento. |
-| `?scenario=error-delete` | A primeira eliminação falha, preservando o registo. |
-| `?scenario=error-preferences` | A primeira gravação de preferências falha. |
-
-Nos cenários de falha de gravação/eliminação, uma repetição bem-sucedida altera a coleção local, como no fluxo normal. Dados inválidos ou de versão desconhecida nunca são substituídos silenciosamente.
+```powershell
+npx vitest run src/lib/bem-estar/domain.test.ts src/features/bem-estar/selectors.test.ts src/lib/datas.test.ts src/lib/data/bem-estar/mock-repository.test.ts src/lib/auth-secret.test.ts src/lib/seed-password.test.ts
+```
