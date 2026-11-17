@@ -84,6 +84,7 @@ model Utilizador {
   consentimentoAnonimizacao Boolean?
 
   // Relações do Cuidador
+  preferenciasBemEstar PreferenciasBemEstar?
   registosHumor        RegistoHumor[]
   conversas            Conversa[]
   configuracoesLembrete ConfiguracaoLembrete[]
@@ -232,4 +233,12 @@ model ExercicioAlivio {
   conversa   Conversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@map("exercicios_alivio")
+}
+
+model PreferenciasBemEstar {
+  cuidadorId String @id
+  periodos String[]
+  cuidador Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  @@map("preferencias_bem_estar")
 }
