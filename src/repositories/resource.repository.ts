@@ -16,6 +16,7 @@ export interface CreateRecursoInput {
   categoria: CategoriaRecurso;
   contactoTelefonico: string;
   localizacao?: string | null;
+  horario?: string | null;
   descricao: string;
   gratuito?: boolean;
   adminId?: string | null;
@@ -26,6 +27,7 @@ export interface UpdateRecursoInput {
   categoria?: CategoriaRecurso;
   contactoTelefonico?: string;
   localizacao?: string | null;
+  horario?: string | null;
   descricao?: string;
   gratuito?: boolean;
 }
@@ -73,7 +75,7 @@ export class ResourceRepository {
   }
 
   /**
-   * Cria um novo recurso comunitário ou linha de apoio 
+   * Cria um novo recurso comunitário ou linha de apoio
    */
   static async create(data: CreateRecursoInput): Promise<RecursoApoio> {
     return prisma.recursoApoio.create({
@@ -82,6 +84,7 @@ export class ResourceRepository {
         categoria: data.categoria,
         contactoTelefonico: data.contactoTelefonico.trim(),
         localizacao: data.localizacao?.trim() || null,
+        horario: data.horario?.trim() || null,
         descricao: data.descricao.trim(),
         gratuito: data.gratuito ?? true,
         adminId: data.adminId || null,
@@ -94,7 +97,7 @@ export class ResourceRepository {
    */
   static async update(
     id: string,
-    data: UpdateRecursoInput
+    data: UpdateRecursoInput,
   ): Promise<RecursoApoio> {
     return prisma.recursoApoio.update({
       where: { id },
@@ -107,6 +110,9 @@ export class ResourceRepository {
         ...(data.localizacao !== undefined && {
           localizacao: data.localizacao?.trim() || null,
         }),
+        ...(data.horario !== undefined && {
+          horario: data.horario?.trim() || null,
+        }),
         ...(data.descricao !== undefined && {
           descricao: data.descricao.trim(),
         }),
@@ -116,7 +122,7 @@ export class ResourceRepository {
   }
 
   /**
-   * Remove um recurso do diretório 
+   * Remove um recurso do diretório
    */
   static async deleteById(id: string): Promise<RecursoApoio> {
     return prisma.recursoApoio.delete({

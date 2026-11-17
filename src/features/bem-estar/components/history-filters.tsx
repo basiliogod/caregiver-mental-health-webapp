@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { CONTEXTS } from "../content";
+import { useWellbeing } from "../hooks/use-wellbeing";
 import type { ContextId, HistoryFilters as Filters } from "../types";
 export function HistoryFilters({
   open,
@@ -23,6 +23,7 @@ export function HistoryFilters({
   onApply: (value: Filters) => void;
 }) {
   const [draft, setDraft] = useState(value);
+  const { contexts } = useWellbeing();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="sheet-panel">
@@ -104,7 +105,7 @@ export function HistoryFilters({
               }
             >
               <option value="">Todos os contextos</option>
-              {CONTEXTS.map((c) => (
+              {contexts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
                 </option>

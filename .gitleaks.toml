@@ -1,0 +1,11 @@
+title = "Cuidar de Quem Cuida"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hardcoded-app-credential"
+description = "Palavras-passe e chaves de sessão literais na aplicação ou nos testes"
+regex = '''(?i)(?:password(?:_teste)?|jwt_secret|secretkey)\s*[:=]\s*["']([^"'\r\n]{8,})["']'''
+secretGroup = 1
+path = '''^(?:src/|prisma/|tests/|\.env)'''

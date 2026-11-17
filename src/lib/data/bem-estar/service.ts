@@ -1,8 +1,9 @@
+import { createHttpRepository } from "./http-repository";
 import type { WellbeingRepository } from "./contracts";
 import { createMockRepository, type StorageAdapter } from "./mock-repository";
 import { makeFixtures } from "./fixtures";
 
-function createService(): WellbeingRepository {
+function createMockService(): WellbeingRepository {
   let scenario: string | null = null;
   const failed = new Set<string>();
   const memory = new Map<string, string>();
@@ -44,5 +45,29 @@ function createService(): WellbeingRepository {
     },
   );
 }
-// Replace this adapter with an HTTP repository when the backend exists.
-export const wellbeingService = createService();
+const mock = createMockService();
+const http = createHttpRepository();
+
+function repository(): WellbeingRepository {
+  if (process.env.NODE_ENV === "development") {
+    const scenario = new URLSearchParams(window.location.search).get(
+      "scenario",
+    );
+    if (scenario === "live")
+      window.sessionStorage.removeItem("cqc.wellbeing.scenario");
+    else if (scenario)
+      window.sessionStorage.setItem("cqc.wellbeing.scenario", scenario);
+    if (window.sessionStorage.getItem("cqc.wellbeing.scenario")) return mock;
+  }
+  return http;
+}
+
+export const wellbeingService: WellbeingRepository = {
+  listEntries: (filters) => repository().listEntries(filters),
+  getEntry: (id) => repository().getEntry(id),
+  createEntry: (input) => repository().createEntry(input),
+  deleteEntry: (id) => repository().deleteEntry(id),
+  getContexts: () => repository().getContexts(),
+  getPreferences: () => repository().getPreferences(),
+  savePreferences: (preferences) => repository().savePreferences(preferences),
+};

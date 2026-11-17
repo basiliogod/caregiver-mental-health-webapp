@@ -1,3 +1,4 @@
+import { pontuacaoHumor } from "@/lib/humor";
 import { prisma } from "@/lib/prisma";
 import { EstadoAcompanhamento, Role } from "@/generated/prisma/client";
 
@@ -31,8 +32,8 @@ export class AdminRepository {
       select: {
         id: true,
         registosHumor: {
-          where: { recordedAt: { gte: seteDiasAtras } },
-          orderBy: { recordedAt: "desc" },
+          where: { dataHora: { gte: seteDiasAtras } },
+          orderBy: { dataHora: "desc" },
         },
         alertasRecebidos: {
           orderBy: { dataDetecao: "desc" },
@@ -61,7 +62,7 @@ export class AdminRepository {
       const registos =
         ultimoAlerta && ultimoAlerta.estado === EstadoAcompanhamento.RESOLVIDO
           ? cuidador.registosHumor.filter(
-              (r) => r.recordedAt > ultimoAlerta.dataDetecao
+              (r) => r.dataHora > ultimoAlerta.dataDetecao,
             )
           : cuidador.registosHumor;
 
@@ -71,10 +72,11 @@ export class AdminRepository {
 
       // Critério A: Humor médio <= 2 nos últimos registos
       const mediaHumor =
-        registos.reduce((acc, r) => acc + r.mood, 0) / registos.length;
+        registos.reduce((acc, r) => acc + pontuacaoHumor(r.nivel), 0) /
+        registos.length;
       if (mediaHumor <= 2) {
         motivos.push(
-          `Humor médio de ${mediaHumor.toFixed(1)}/5 nos últimos ${registos.length} registos`
+          `Humor médio de ${mediaHumor.toFixed(1)}/5 nos últimos ${registos.length} registos`,
         );
       }
 
@@ -82,7 +84,7 @@ export class AdminRepository {
       let streakStress = 0;
       let maxStreakStress = 0;
       for (const r of registos) {
-        if (r.stress >= 4) {
+        if (r.nivelStress >= 4) {
           streakStress += 1;
           maxStreakStress = Math.max(maxStreakStress, streakStress);
         } else {
@@ -92,7 +94,7 @@ export class AdminRepository {
 
       if (maxStreakStress >= 2) {
         motivos.push(
-          `Stress elevado (>= 4/5) em ${maxStreakStress} registos consecutivos`
+          `Stress elevado (>= 4/5) em ${maxStreakStress} registos consecutivos`,
         );
       }
 
@@ -112,9 +114,7 @@ export class AdminRepository {
   /**
    * Lista os alertas de risco com filtros por estado (Por contactar, Contactados, Todos)
    */
-  static async findAlertasRisco(
-    filtroEstado?: string
-  ) {
+  static async findAlertasRisco(filtroEstado?: string) {
     let whereEstado = {};
 
     if (filtroEstado === "por_contactar" || filtroEstado === "pendente") {
@@ -143,9 +143,9 @@ export class AdminRepository {
             username: true,
             email: true,
             registosHumor: {
-              orderBy: { recordedAt: "desc" },
+              orderBy: { dataHora: "desc" },
               take: 1,
-              select: { recordedAt: true },
+              select: { dataHora: true },
             },
           },
         },
@@ -181,13 +181,13 @@ export class AdminRepository {
             email: true,
             // Apenas métricas quantitativas de humor dos últimos 14 dias; zero acesso ao chat
             registosHumor: {
-              where: { recordedAt: { gte: quatorzeDiasAtras } },
-              orderBy: { recordedAt: "asc" },
+              where: { dataHora: { gte: quatorzeDiasAtras } },
+              orderBy: { dataHora: "asc" },
               select: {
                 id: true,
-                recordedAt: true,
-                mood: true,
-                stress: true,
+                dataHora: true,
+                nivel: true,
+                nivelStress: true,
               },
             },
             // Contexto clínico da pessoa cuidada para preparar apoio adequado (RF27)
@@ -198,7 +198,7 @@ export class AdminRepository {
                 idade: true,
                 sexo: true,
                 doencas: true,
-                zonasCorpoAfetadas: true,
+                problemasFisicos: true,
                 observacoesFisicas: true,
               },
             },
@@ -219,17 +219,25 @@ export class AdminRepository {
    */
   static async updateAlertaRisco(
     alertaId: string,
-    data: UpdateAlertaRiscoInput
+    data: UpdateAlertaRiscoInput,
   ) {
-    return prisma.alertaRiscoCuidador.update({
-      where: { id: alertaId },
-      data: {
-        ...(data.estado !== undefined && { estado: data.estado }),
-        ...(data.notaInterna !== undefined && {
-          notaInterna: data.notaInterna?.trim() || null,
-        }),
-        adminId: data.adminId,
-      },
+    return prisma.$transaction(async (tx) => {
+      if (data.estado && data.estado !== EstadoAcompanhamento.PENDENTE) {
+        await tx.alertaRiscoCuidador.updateMany({
+          where: { id: alertaId, contactadoEm: null },
+          data: { contactadoEm: new Date() },
+        });
+      }
+      return tx.alertaRiscoCuidador.update({
+        where: { id: alertaId },
+        data: {
+          ...(data.estado !== undefined && { estado: data.estado }),
+          ...(data.notaInterna !== undefined && {
+            notaInterna: data.notaInterna?.trim() || null,
+          }),
+          adminId: data.adminId,
+        },
+      });
     });
   }
 }

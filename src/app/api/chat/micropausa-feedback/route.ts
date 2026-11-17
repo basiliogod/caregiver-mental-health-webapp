@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
           error:
             "Avaliação inválida. Os valores permitidos são: MELHOR, IGUAL ou PIOR.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -60,18 +61,18 @@ export async function POST(request: Request) {
       if (typeof conversaId !== "string") {
         return NextResponse.json(
           { error: "Identificador de conversa inválido." },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
       const conversa = await ChatRepository.findConversaByIdAndCuidador(
         conversaId,
-        session.userId
+        session.userId,
       );
       if (!conversa) {
         return NextResponse.json(
           { error: "Conversa não encontrada ou sem permissão." },
-          { status: 404 }
+          { status: 404 },
         );
       }
     }
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
     // Persistir avaliação da micropausa
     const impacto = avaliacaoFinal as ImpactoAlivio;
     const registoExercicio = await ChatRepository.registarFeedbackMicropausa({
+      cuidadorId: session.userId,
       titulo: typeof titulo === "string" ? titulo : undefined,
       duracaoMinutos:
         typeof duracaoMinutos === "number" && duracaoMinutos > 0
@@ -97,13 +99,14 @@ export async function POST(request: Request) {
         exercicio: registoExercicio,
         adaptacao,
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao registar feedback da micropausa:", error);
     return NextResponse.json(
       { error: "Erro interno ao guardar a avaliação da micropausa." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

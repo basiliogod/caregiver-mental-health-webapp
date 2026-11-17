@@ -4,7 +4,6 @@ import {
   ExercicioAlivio,
   ImpactoAlivio,
   Mensagem,
-  PessoaCuidada,
   TipoRemetente,
 } from "@/generated/prisma/client";
 
@@ -14,6 +13,7 @@ export interface RegistarFeedbackMicropausaInput {
   instrucoes?: string;
   avaliacaoFinal: ImpactoAlivio;
   conversaId?: string | null;
+  cuidadorId: string;
 }
 
 export interface CreateMensagemInput {
@@ -31,16 +31,18 @@ export class ChatRepository {
   static async getDependentesContexto(
     cuidadorId: string,
     dependenteId?: string | null,
-  ): Promise<PessoaCuidada[]> {
+  ) {
     if (dependenteId) {
       const especifico = await prisma.pessoaCuidada.findFirst({
         where: { id: dependenteId, cuidadorId },
+        include: { problemasFisicos: true },
       });
       return especifico ? [especifico] : [];
     }
 
     return prisma.pessoaCuidada.findMany({
       where: { cuidadorId },
+      include: { problemasFisicos: true },
       orderBy: { nome: "asc" },
     });
   }
@@ -156,7 +158,7 @@ export class ChatRepository {
   }
 
   /**
-   * Encerra uma sessão de conversa ativa 
+   * Encerra uma sessão de conversa ativa
    */
   static async encerrarConversa(conversaId: string): Promise<Conversa> {
     return prisma.conversa.update({
@@ -166,7 +168,7 @@ export class ChatRepository {
   }
 
   /**
-   * Elimina uma conversa específica 
+   * Elimina uma conversa específica
    */
   static async deleteConversaById(conversaId: string): Promise<Conversa> {
     return prisma.conversa.delete({
@@ -175,7 +177,7 @@ export class ChatRepository {
   }
 
   /**
-   * Elimina todo o histórico de conversas de um cuidador 
+   * Elimina todo o histórico de conversas de um cuidador
    */
   static async deleteAllConversasByCuidador(cuidadorId: string) {
     return prisma.conversa.deleteMany({
@@ -184,21 +186,48 @@ export class ChatRepository {
   }
 
   /**
-   * Regista a avaliação subjetiva (MELHOR, IGUAL, PIOR) no fecho de uma micropausa 
+   * Regista a avaliação subjetiva (MELHOR, IGUAL, PIOR) no fecho de uma micropausa
    */
   static async registarFeedbackMicropausa(
     data: RegistarFeedbackMicropausaInput,
   ): Promise<ExercicioAlivio> {
-    return prisma.exercicioAlivio.create({
-      data: {
-        titulo: data.titulo?.trim() || "Pausa de respiração guiada (2 min)",
-        duracaoMinutos: data.duracaoMinutos ?? 2,
-        instrucoes:
-          data.instrucoes?.trim() ||
-          "Inspirar suavemente durante 4 segundos e expirar devagar durante 6 segundos.",
-        avaliacaoFinal: data.avaliacaoFinal,
-        conversaId: data.conversaId || null,
-      },
+    return prisma.$transaction(async (tx) => {
+      const cuidador = await tx.utilizador.findFirst({
+        where: { id: data.cuidadorId, role: "CUIDADOR" },
+      });
+      if (!cuidador) throw new Error("A micropausa exige um cuidador.");
+      let conversaId = data.conversaId;
+      if (conversaId) {
+        const conversa = await tx.conversa.findFirst({
+          where: { id: conversaId, cuidadorId: data.cuidadorId },
+        });
+        if (!conversa) throw new Error("Conversa sem permissão de acesso.");
+      } else {
+        const conversa = await tx.conversa.create({
+          data: {
+            cuidadorId: data.cuidadorId,
+            mensagens: {
+              create: {
+                remetente: "ASSISTENTE",
+                conteudo:
+                  "Podemos reservar um momento para uma pausa, ao teu ritmo.",
+              },
+            },
+          },
+        });
+        conversaId = conversa.id;
+      }
+      return tx.exercicioAlivio.create({
+        data: {
+          titulo: data.titulo?.trim() || "Pausa de respiração guiada (2 min)",
+          duracaoMinutos: data.duracaoMinutos ?? 2,
+          instrucoes:
+            data.instrucoes?.trim() ||
+            "Inspirar suavemente durante 4 segundos e expirar devagar durante 6 segundos.",
+          avaliacaoFinal: data.avaliacaoFinal,
+          conversaId,
+        },
+      });
     });
   }
 }
