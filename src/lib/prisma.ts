@@ -10,7 +10,8 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient() {
   const pool = new Pool({ connectionString });
-  const adapter = new PrismaPg(pool);
+  const schema = connectionString ? new URL(connectionString).searchParams.get("schema") ?? "public" : "public";
+  const adapter = new PrismaPg(pool, { schema });
 
   return new PrismaClient({
     adapter,
