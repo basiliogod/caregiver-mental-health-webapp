@@ -1,6 +1,6 @@
+import { LIMITS, PERIODS } from "@/lib/bem-estar/catalog";
 import { contextLabel } from "./content";
 import type {
-  ChartPoint,
   DateRange,
   HistoryFilters,
   MoodEntry,
@@ -70,13 +70,7 @@ export function formatDate(
     ...options,
   }).format(date);
 }
-export const number = (value: number | null) =>
-  value === null
-    ? "—"
-    : value.toLocaleString("pt-PT", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
+export { number } from "./format-number";
 export function average(
   entries: readonly MoodEntry[],
   field: "mood" | "stress",
@@ -86,54 +80,24 @@ export function average(
     : null;
 }
 export function periodRange(selection: PeriodSelection): DateRange {
-  const d = calendarDate(selection.anchor);
-  if (selection.period === "week" || selection.period === "fortnight") {
-    const start = addDays(selection.anchor, -((d.getUTCDay() + 6) % 7));
-    return {
-      from: selection.period === "week" ? start : addDays(start, -7),
-      to: addDays(start, 6),
-    };
+  const date = calendarDate(selection.anchor);
+  const config = PERIODS.find(p => p.value === selection.period)!;
+  if (config.calendarUnit === "week") {
+    const monday = addDays(selection.anchor, -((date.getUTCDay() + 6) % 7));
+    return { from: addDays(monday, -(config.count - 1) * 7), to: addDays(monday, 6) };
   }
-  const months =
-    selection.period === "month"
-      ? 1
-      : selection.period === "two-months"
-        ? 2
-        : selection.period === "quarter"
-          ? 3
-          : 6;
-  const to = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12));
-  const from = new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - months + 1, 1, 12),
-  );
-  return { from: dateKey(from), to: dateKey(to) };
+  return {
+    from: dateKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() - config.count + 1, 1, 12))),
+    to: dateKey(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0, 12))),
+  };
 }
-export function shiftPeriod(
-  selection: PeriodSelection,
-  direction: number,
-): PeriodSelection {
-  if (selection.period === "week" || selection.period === "fortnight")
-    return {
-      ...selection,
-      anchor: addDays(
-        selection.anchor,
-        direction * (selection.period === "week" ? 7 : 14),
-      ),
-    };
-  const d = calendarDate(selection.anchor);
-  d.setUTCDate(1);
-  d.setUTCMonth(
-    d.getUTCMonth() +
-      direction *
-        (selection.period === "month"
-          ? 1
-          : selection.period === "two-months"
-            ? 2
-            : selection.period === "quarter"
-              ? 3
-              : 6),
-  );
-  return { ...selection, anchor: dateKey(d) };
+export function shiftPeriod(selection: PeriodSelection, direction: number): PeriodSelection {
+  const config = PERIODS.find(p => p.value === selection.period)!;
+  if (config.calendarUnit === "week") return { ...selection, anchor: addDays(selection.anchor, direction * config.count * 7) };
+  const date = calendarDate(selection.anchor);
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + direction * config.count);
+  return { ...selection, anchor: dateKey(date) };
 }
 export function rangeLabel(range: DateRange) {
   return `${formatDate(range.from)} – ${formatDate(range.to, { day: "numeric", month: "short", year: "numeric" })}`;
@@ -157,8 +121,8 @@ export function filterEntries(
     .filter(
       (e) =>
         (!filters.range || inRange(e, filters.range)) &&
-        (!filters.lowMood || e.mood <= 2) &&
-        (!filters.highStress || e.stress >= 4) &&
+        (!filters.lowMood || e.mood <= LIMITS.lowMood) &&
+        (!filters.highStress || e.stress >= LIMITS.highStress) &&
         (!filters.mood || e.mood === filters.mood) &&
         (!filters.stress || e.stress === filters.stress) &&
         (!filters.context || e.contextIds.includes(filters.context)) &&
@@ -181,80 +145,6 @@ export function filterEntries(
         (filters.order === "asc" ? 1 : -1) *
         a.recordedAt.localeCompare(b.recordedAt),
     );
-}
-function makePoint(
-  entries: readonly MoodEntry[],
-  range: DateRange,
-  label: string,
-): ChartPoint {
-  const subset = entries.filter((e) => inRange(e, range));
-  return {
-    key: range.from,
-    label,
-    fullLabel: rangeLabel(range),
-    range,
-    count: subset.length,
-    mood: average(subset, "mood"),
-    stress: average(subset, "stress"),
-  };
-}
-export function chartPoints(
-  entries: readonly MoodEntry[],
-  selection: PeriodSelection,
-  patterns = false,
-): ChartPoint[] {
-  const range = periodRange(selection),
-    points: ChartPoint[] = [];
-  if (patterns && selection.period === "fortnight") {
-    return Array.from({ length: 7 }, (_, i) => {
-      const subset = entries.filter(
-        (e) =>
-          inRange(e, range) &&
-          (calendarDate(dayKey(e.recordedAt)).getUTCDay() + 6) % 7 === i,
-      );
-      return {
-        ...makePoint(
-          subset,
-          range,
-          formatDate(addDays(range.from, i), { weekday: "short" }),
-        ),
-        key: String(i),
-      };
-    });
-  }
-  const unit =
-    selection.period === "week" || selection.period === "fortnight"
-      ? "day"
-      : selection.period === "half-year" ||
-          (patterns && selection.period === "quarter")
-        ? "month"
-        : "week";
-  let cursor = range.from,
-    index = 0;
-  while (cursor <= range.to) {
-    let end = cursor;
-    if (unit === "week")
-      end = addDays(cursor, 6 - ((calendarDate(cursor).getUTCDay() + 6) % 7));
-    if (unit === "month") {
-      const d = calendarDate(cursor);
-      end = dateKey(
-        new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)),
-      );
-    }
-    if (end > range.to) end = range.to;
-    const label =
-      unit === "day"
-        ? selection.period === "week"
-          ? formatDate(cursor, { weekday: "short" })
-          : formatDate(cursor, { day: "numeric", month: "short" })
-        : unit === "month"
-          ? formatDate(cursor, { month: "short" })
-          : `S${index + 1}`;
-    points.push(makePoint(entries, { from: cursor, to: end }, label));
-    cursor = addDays(end, 1);
-    index++;
-  }
-  return points;
 }
 export function contextCounts(entries: readonly MoodEntry[]) {
   const counts = new Map<string, number>();

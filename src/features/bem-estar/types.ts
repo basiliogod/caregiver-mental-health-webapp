@@ -1,16 +1,6 @@
 export type MoodScore = 1 | 2 | 3 | 4 | 5;
 export type StressScore = MoodScore;
-export type ContextId =
-  | "fatigue"
-  | "sleep"
-  | "tasks"
-  | "worry"
-  | "support"
-  | "time"
-  | "health"
-  | "overload"
-  | "loneliness"
-  | "other";
+export type ContextId = import("@/generated/prisma/enums").ContextoHumor;
 export interface MoodEntry {
   id: string;
   recordedAt: string;
@@ -23,8 +13,7 @@ export type CreateMoodEntryInput = Pick<
   MoodEntry,
   "mood" | "stress" | "contextIds" | "note"
 >;
-export type Period =
-  "week" | "fortnight" | "month" | "two-months" | "quarter" | "half-year";
+export type Period = typeof import("@/lib/bem-estar/catalog").PERIODS[number]["value"];
 export interface PeriodSelection {
   period: Period;
   anchor: string;
@@ -64,4 +53,15 @@ export interface Highlight {
   score: MoodScore;
   day: string;
   dayCount: number;
+}
+
+export interface EntryView extends MoodEntry {
+  day: string;
+  dateLabel: string;
+  dateTimeLabel: string;
+  monthLabel: string;
+  moodLabel: string;
+  moodAsset: string;
+  stressLabel: string;
+  contextLabels: string[];
 }

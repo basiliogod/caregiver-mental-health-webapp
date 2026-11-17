@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAVIGATION } from "@/features/bem-estar/content";
+import { NAVIGATION } from "@/features/bem-estar/presentation";
 import { Asset } from "./asset";
 import { ThemeToggle } from "./theme-toggle";
 import {

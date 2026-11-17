@@ -6,22 +6,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { calendarDate, shiftPeriod, isDateKey } from "../selectors";
 
 export function MonthSelector({
   value,
   active = true,
-  onChange,
+  onChange, navigation,
 }: {
+  navigation: { label: string; previous: string; next: string };
   value: string;
   active?: boolean;
   onChange: (date: string) => void;
 }) {
-  const label = new Intl.DateTimeFormat("pt-PT", {
-    month: "long",
-    year: "numeric",
-    timeZone: "Europe/Lisbon",
-  }).format(calendarDate(value));
+  const label = navigation.label;
   return (
     <div
       className="month-selector"
@@ -33,7 +29,7 @@ export function MonthSelector({
         size="icon"
         aria-label="Mês anterior"
         onClick={() =>
-          onChange(shiftPeriod({ period: "month", anchor: value }, -1).anchor)
+          onChange(navigation.previous)
         }
       >
         <ChevronLeft className="ui-icon" aria-hidden="true" />
@@ -52,7 +48,7 @@ export function MonthSelector({
               value={value.slice(0, 7)}
               onChange={(event) => {
                 const date = `${event.target.value}-01`;
-                if (isDateKey(date)) onChange(date);
+                if (/^\d{4}-\d{2}-01$/.test(date)) onChange(date);
               }}
             />
           </label>
@@ -63,7 +59,7 @@ export function MonthSelector({
         size="icon"
         aria-label="Mês seguinte"
         onClick={() =>
-          onChange(shiftPeriod({ period: "month", anchor: value }, 1).anchor)
+          onChange(navigation.next)
         }
       >
         <ChevronRight className="ui-icon" aria-hidden="true" />

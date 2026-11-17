@@ -1,4 +1,3 @@
-"use client";
 import Link from "next/link";
 import {
   ActionLink,
@@ -6,16 +5,12 @@ import {
   Panel,
 } from "@/components/data-display/primitives";
 import { Asset } from "@/components/layout/asset";
-import { useWellbeing } from "../hooks/use-wellbeing";
-import { formatDate } from "../selectors";
 import { EntryMetrics } from "./mood-entry";
-import { DataBoundary } from "./data-boundary";
+import type { EntryView } from "../types";
 import { ChartNoAxesCombined, ChevronRight, History } from "lucide-react";
-export function Overview() {
-  const { entries } = useWellbeing(),
-    latest = entries[0];
+export function Overview({ latest }: { latest: EntryView | null }) {
   return (
-    <DataBoundary>
+    <>
       <div className="page-stack overview">
         <PageHeader
           title="O teu bem-estar"
@@ -40,7 +35,7 @@ export function Overview() {
                 <div className="row">
                   <h2>O teu último registo</h2>
                   <span className="caption">
-                    {formatDate(latest.recordedAt)}
+                    {latest.dateLabel}
                   </span>
                 </div>
                 <EntryMetrics entry={latest} />
@@ -83,6 +78,6 @@ export function Overview() {
           </section>
         </div>
       </div>
-    </DataBoundary>
+    </>
   );
 }

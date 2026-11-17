@@ -524,13 +524,19 @@
   background: var(--muted);
   border-radius: 14px;
 }
-.period-tabs button {
+.period-tabs button,
+.period-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   min-height: 44px;
   flex: 1;
   border-radius: 11px;
   font-size: 13px;
 }
-.period-tabs button[aria-pressed="true"] {
+.period-tabs button[aria-pressed="true"],
+.period-tabs a[aria-current="page"] {
   background: var(--card);
   font-weight: 700;
 }

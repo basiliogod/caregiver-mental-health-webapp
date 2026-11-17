@@ -15,7 +15,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
-import { number } from "@/features/bem-estar/selectors";
+import { number } from "@/features/bem-estar/format-number";
 import type { ChartPoint } from "@/features/bem-estar/types";
 export interface ChartSeries {
   key: "mood" | "stress";

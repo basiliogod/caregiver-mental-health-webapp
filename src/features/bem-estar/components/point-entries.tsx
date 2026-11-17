@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { formatDate } from "../selectors";
 import { levelStyle } from "../colors";
-import type { MoodEntry } from "../types";
+import type { EntryView } from "../types";
 
 export function PointEntries({
   entries,
   query,
 }: {
-  entries: readonly MoodEntry[];
+  entries: readonly EntryView[];
   query: string;
 }) {
   return (
@@ -19,12 +18,7 @@ export function PointEntries({
             href={`/bem-estar/historico/${entry.id}?${query}`}
           >
             <time dateTime={entry.recordedAt}>
-              {formatDate(entry.recordedAt, {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {entry.dateTimeLabel}
             </time>
             <div className="badge-list">
               <span
