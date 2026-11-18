@@ -5,10 +5,16 @@ import { Asset } from "@/components/layout/asset";
 import { PageHeader } from "@/components/data-display/primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, type ApiError } from "../api";
-import { ADMIN_PREVIEW } from "../preview";
+import { ADMIN_PREVIEW } from "@/features/admin/preview";
+import { destinationFor, homeFor, type UserRole } from "@/lib/auth-routes";
 
-export function AdminLogin() {
+interface LoginResponse {
+  user?: { role: UserRole };
+  error?: string;
+}
+
+/** Formulário único de login para cuidadores e administradores. */
+export function LoginForm({ next }: { next?: string }) {
   const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
@@ -19,10 +25,10 @@ export function AdminLogin() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    // Pré-visualização: o login não é validado, entra-se direto no painel.
+    // Pré-visualização do painel: sem base de dados, entra-se direto no painel.
     if (ADMIN_PREVIEW) {
       setPassword("");
-      router.replace("/admin/recursos");
+      router.replace(homeFor("ADMINISTRADOR"));
       return;
     }
     if (!email.trim() || !password) {
@@ -31,25 +37,28 @@ export function AdminLogin() {
     }
     setBusy(true);
     setError(null);
+    let response: Response;
     try {
-      const { user } = await api<{ user: { role: string } }>(
-        "/api/auth/login",
-        { method: "POST", body: { email, password } },
-      );
-      if (user.role !== "ADMINISTRADOR") {
-        await api("/api/auth/logout", { method: "POST" }).catch(() => null);
-        setError("Esta área é reservada a administradores.");
-        setBusy(false);
-        return;
-      }
-      // Esta página fica preservada em memória: não guardar a palavra-passe.
-      setPassword("");
+      response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+    } catch {
+      setError("Sem ligação. Verifica a rede e tenta novamente.");
       setBusy(false);
-      router.replace("/admin/recursos");
-    } catch (failure) {
-      setError((failure as ApiError).message);
-      setBusy(false);
+      return;
     }
+    const data = (await response.json().catch(() => null)) as LoginResponse;
+    if (!response.ok || !data?.user) {
+      setError(data?.error ?? "Não foi possível iniciar sessão.");
+      setBusy(false);
+      return;
+    }
+    // Esta página fica preservada em memória: não guardar a palavra-passe.
+    setPassword("");
+    router.replace(destinationFor(data.user.role, next));
+    router.refresh();
   }
 
   return (
@@ -71,8 +80,8 @@ export function AdminLogin() {
           noValidate
         >
           <PageHeader
-            title="Área do Administrador"
-            description="Gestão do catálogo de recursos de apoio."
+            title="Iniciar sessão"
+            description="Entra com o email e a palavra-passe da tua conta."
           />
           {error && (
             <p className="banner error compact" role="alert">
@@ -85,7 +94,7 @@ export function AdminLogin() {
               id={emailId}
               type="email"
               autoComplete="username"
-              placeholder="admin@exemplo.pt"
+              placeholder="nome@exemplo.pt"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />

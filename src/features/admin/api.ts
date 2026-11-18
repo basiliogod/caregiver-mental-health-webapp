@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { LOGIN_PATH, loginUrl } from "@/lib/auth-routes";
 import { ADMIN_PREVIEW } from "./preview";
 
-export const ADMIN_LOGIN = "/admin/login";
+export const ADMIN_LOGIN = LOGIN_PATH;
 
 export class ApiError extends Error {
   constructor(
@@ -50,8 +51,9 @@ export async function api<T>(
       window.location.pathname !== ADMIN_LOGIN
     )
       // Navegação completa: descarta o estado em memória da sessão expirada.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign(ADMIN_LOGIN);
+      window.location.assign(
+        loginUrl(window.location.pathname + window.location.search),
+      );
     throw new ApiError(
       data?.error ?? "Ocorreu um erro. Tenta novamente.",
       response.status,

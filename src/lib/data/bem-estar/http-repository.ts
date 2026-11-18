@@ -9,6 +9,7 @@ import { DEFAULT_PREFERENCES, PERIODS } from "@/features/bem-estar/content";
 import { NIVEIS_HUMOR, pontuacaoHumor } from "@/lib/humor";
 import { filterEntries } from "@/features/bem-estar/selectors";
 import type { ContextoHumor, NivelHumor } from "@/generated/prisma/enums";
+import { loginUrl } from "@/lib/auth-routes";
 import type { WellbeingRepository } from "./contracts";
 
 const CONTEXT_MAP: Record<ContextId, ContextoHumor> = {
@@ -58,6 +59,13 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
     headers: { "Content-Type": "application/json", ...options?.headers },
   });
+  if (response.status === 401) {
+    // Sessão expirada: navegação completa para o login, com regresso a esta página.
+    window.location.assign(
+      loginUrl(window.location.pathname + window.location.search),
+    );
+    throw new Error("A tua sessão terminou. Inicia sessão novamente.");
+  }
   const data = await response.json();
   if (!response.ok)
     throw new Error(data.error ?? "Não foi possível concluir o pedido.");

@@ -184,20 +184,31 @@ test("contas semeadas e acompanhamento administrativo", async ({ page }) => {
   );
   expect(list.status()).toBe(200);
   const alerta = (await list.json()).alertas[0];
-  const updated = await page.request.patch(
-    `/api/admin/cuidadores-risco/${alerta.id}`,
-    { data: { estado: "CONTACTADO" } },
-  );
-  expect(updated.status()).toBe(200);
-  const first = (await updated.json()).alerta.contactadoEm;
-  expect(first).toBeTruthy();
-  const again = await page.request.patch(
-    `/api/admin/cuidadores-risco/${alerta.id}`,
-    { data: { notaInterna: "Contacto de teste" } },
-  );
-  expect((await again.json()).alerta.contactadoEm).toBe(first);
-  const detail = await page.request.get(
-    `/api/admin/cuidadores-risco/${alerta.id}`,
-  );
-  expect((await detail.json()).alerta).not.toHaveProperty("mensagens");
+  expect(
+    alerta,
+    "Sem alertas por contactar: voltar a executar `npx prisma db seed`.",
+  ).toBeTruthy();
+  try {
+    const updated = await page.request.patch(
+      `/api/admin/cuidadores-risco/${alerta.id}`,
+      { data: { estado: "CONTACTADO" } },
+    );
+    expect(updated.status()).toBe(200);
+    const first = (await updated.json()).alerta.contactadoEm;
+    expect(first).toBeTruthy();
+    const again = await page.request.patch(
+      `/api/admin/cuidadores-risco/${alerta.id}`,
+      { data: { notaInterna: "Contacto de teste" } },
+    );
+    expect((await again.json()).alerta.contactadoEm).toBe(first);
+    const detail = await page.request.get(
+      `/api/admin/cuidadores-risco/${alerta.id}`,
+    );
+    expect((await detail.json()).alerta).not.toHaveProperty("mensagens");
+  } finally {
+    // Repõe o alerta para o teste poder repetir-se sem voltar a semear a BD.
+    await page.request.patch(`/api/admin/cuidadores-risco/${alerta.id}`, {
+      data: { estado: "PENDENTE", notaInterna: alerta.notaInterna ?? "" },
+    });
+  }
 });

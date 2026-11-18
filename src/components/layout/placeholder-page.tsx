@@ -3,6 +3,7 @@ import {
   PageHeader,
   Panel,
 } from "@/components/data-display/primitives";
+import { LogoutButton } from "@/features/auth/components/logout-button";
 import { ThemeToggle } from "./theme-toggle";
 export function PlaceholderPage({
   title,
@@ -26,6 +27,7 @@ export function PlaceholderPage({
           </div>
         )}
         <ActionLink href="/bem-estar">Voltar ao Bem-estar</ActionLink>
+        {profile && <LogoutButton />}
       </Panel>
     </div>
   );

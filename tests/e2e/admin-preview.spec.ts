@@ -2,8 +2,13 @@ import { test, expect } from "@playwright/test";
 
 // Percurso do painel em modo de pré-visualização (NEXT_PUBLIC_ADMIN_PREVIEW):
 // o login não é validado e não há base de dados.
+test.skip(
+  process.env.NEXT_PUBLIC_ADMIN_PREVIEW !== "true",
+  "requer NEXT_PUBLIC_ADMIN_PREVIEW=true",
+);
+
 test("painel em pré-visualização: entrar, navegar e sair", async ({ page }) => {
-  await page.goto("/admin/login");
+  await page.goto("/login");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/admin\/recursos$/);
   await expect(
@@ -36,9 +41,9 @@ test("painel em pré-visualização: entrar, navegar e sair", async ({ page }) =
   for (const list of ["recursos", "cuidadores-risco"]) {
     await page.goto(`/admin/${list}`);
     await page.getByRole("button", { name: "Sair" }).click();
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/login$/);
     await expect(
-      page.getByRole("heading", { name: "Área do Administrador" }),
+      page.getByRole("heading", { name: "Iniciar sessão" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page).toHaveURL(/\/admin\/recursos$/);

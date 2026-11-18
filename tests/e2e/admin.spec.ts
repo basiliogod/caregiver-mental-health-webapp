@@ -1,15 +1,12 @@
 import "dotenv/config";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { SignJWT } from "jose";
+import { signInAs } from "./session";
 
 /*
  * O painel é exercitado sem base de dados: a sessão é um JWT assinado com a
  * chave de desenvolvimento e a API interna é simulada no browser.
  */
-const SECRET =
-  process.env.JWT_SECRET ||
-  (() => { throw new Error("JWT_SECRET required"); })();
 const EMAIL = "ana.cuidadora@email.com";
 
 // Estes testes simulam a API real e exigem sessão; ficam de parte em pré-visualização.
@@ -99,23 +96,6 @@ function seed() {
     },
   ].map((a) => ({ ...a, notaInterna: null as string | null }));
   return { recursos, alertas, patches: [] as unknown[] };
-}
-
-async function signIn(page: Page) {
-  const token = await new SignJWT({
-    userId: "admin-1",
-    email: "admin@exemplo.pt",
-    role: "ADMINISTRADOR",
-  })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("1h")
-    .sign(new TextEncoder().encode(SECRET));
-  await page
-    .context()
-    .addCookies([
-      { name: "cqc_session", value: token, url: "http://localhost:3000" },
-    ]);
 }
 
 async function mockApi(page: Page) {
@@ -220,14 +200,14 @@ async function mockApi(page: Page) {
 
 test("o painel exige sessão de administrador", async ({ page }) => {
   await page.goto("/admin/recursos");
-  await expect(page).toHaveURL(/\/admin\/login$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(
-    page.getByRole("heading", { name: "Área do Administrador" }),
+    page.getByRole("heading", { name: "Iniciar sessão" }),
   ).toBeVisible();
 });
 
 test("gestão do diretório de recursos", async ({ page }, info) => {
-  await signIn(page);
+  await signInAs(page, "ADMINISTRADOR");
   await mockApi(page);
   await page.goto("/admin/recursos");
   await expect(
@@ -342,7 +322,7 @@ test("cuidadores em risco: filtros, detalhe e contacto", async ({
   context,
 }, info) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await signIn(page);
+  await signInAs(page, "ADMINISTRADOR");
   const db = await mockApi(page);
   await page.goto("/admin/cuidadores-risco");
   const cards = page.locator("a.admin-card").filter({ visible: true });
@@ -411,13 +391,12 @@ test("cuidadores em risco: filtros, detalhe e contacto", async ({
 
 test("acessibilidade do painel nos dois temas", async ({ page }) => {
   test.setTimeout(120000);
-  await signIn(page);
+  await signInAs(page, "ADMINISTRADOR");
   await mockApi(page);
   for (const theme of ["light", "dark"]) {
-    await page.goto("/admin/login");
+    await page.goto("/admin/recursos");
     await page.evaluate((value) => localStorage.setItem("theme", value), theme);
     for (const route of [
-      "/admin/login",
       "/admin/recursos",
       "/admin/recursos/novo",
       "/admin/cuidadores-risco",

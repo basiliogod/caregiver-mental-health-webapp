@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
-import { AdminLogin } from "@/features/admin/components/login-form";
+import { redirect } from "next/navigation";
+import { LOGIN_PATH } from "@/lib/auth-routes";
 
-export const metadata: Metadata = { title: "Área do Administrador" };
-
+// O login é comum a cuidadores e administradores; este endereço é mantido
+// apenas para ligações antigas.
 export default function Page() {
-  return <AdminLogin />;
+  redirect(LOGIN_PATH);
 }
