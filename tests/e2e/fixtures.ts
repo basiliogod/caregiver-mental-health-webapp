@@ -8,10 +8,11 @@ import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 loadEnvConfig(process.cwd(), true);
 const resolveModule = createRequire(`${process.cwd()}/package.json`);
-type App = {
+export type App = {
   url: string;
   sql: Client;
   password: string;
+  jwtSecret: string;
   schema: string;
   logs: () => string;
 };
@@ -46,12 +47,13 @@ export const test = base.extend<{
       url.searchParams.set("schema", schema);
       const port = 3107 + workerInfo.workerIndex;
       const password = randomBytes(32).toString("base64url");
+      const jwtSecret = randomBytes(32).toString("base64url");
       child = spawn(process.execPath, [resolveModule.resolve("next/dist/bin/next"), "start", "--port", String(port)], {
         cwd: process.cwd(),
         env: {
           ...process.env,
           DATABASE_URL: url.toString(),
-          JWT_SECRET: randomBytes(32).toString("base64url"),
+          JWT_SECRET: jwtSecret,
           NODE_ENV: "production",
           CQC_E2E: "1"
         },
@@ -83,6 +85,7 @@ export const test = base.extend<{
         url: baseURL,
         sql,
         password,
+        jwtSecret,
         schema,
         logs: () => logs
       });
