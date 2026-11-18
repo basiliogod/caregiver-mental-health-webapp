@@ -84,11 +84,11 @@ model Utilizador {
   consentimentoAnonimizacao Boolean?
 
   // Relações do Cuidador
-  registosHumor        RegistoHumor[]
-  conversas            Conversa[]
+  registosHumor         RegistoHumor[]
+  conversas             Conversa[]
   configuracoesLembrete ConfiguracaoLembrete[]
-  pessoasCuidadas      PessoaCuidada[]
-  alertasRecebidos     AlertaRiscoCuidador[] @relation("CuidadorAlertado")
+  pessoasCuidadas       PessoaCuidada[]
+  alertasRecebidos      AlertaRiscoCuidador[]  @relation("CuidadorAlertado")
 
   // Relações do Administrador
   alertasSupervisionados AlertaRiscoCuidador[] @relation("AdminSupervisor")
@@ -98,11 +98,11 @@ model Utilizador {
 }
 
 model RegistoHumor {
-  id         String   @id @default(uuid())
-  dataHora DateTime @default(now())
-  nivel NivelHumor
-  nivelStress Int
-  tagsContexto ContextoHumor[] @default([])
+  id             String          @id @default(uuid())
+  dataHora       DateTime        @default(now())
+  nivel          NivelHumor
+  nivelStress    Int
+  tagsContexto   ContextoHumor[] @default([])
   notasOpcionais String?
 
   cuidadorId String
@@ -123,17 +123,17 @@ model PessoaCuidada {
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
 
   conversasContexto Conversa[]
-  problemasFisicos ProblemaFisico[]
+  problemasFisicos  ProblemaFisico[]
 
   @@map("pessoas_cuidadas")
 }
 
 model ProblemaFisico {
-  id String @id @default(uuid())
-  zona String
-  observacao String?
+  id              String        @id @default(uuid())
+  zona            String
+  observacao      String?
   pessoaCuidadaId String
-  pessoaCuidada PessoaCuidada @relation(fields: [pessoaCuidadaId], references: [id], onDelete: Cascade)
+  pessoaCuidada   PessoaCuidada @relation(fields: [pessoaCuidadaId], references: [id], onDelete: Cascade)
 
   @@unique([pessoaCuidadaId, zona])
   @@map("problemas_fisicos")
@@ -209,8 +209,8 @@ model RecursoApoio {
 }
 
 model ConfiguracaoLembrete {
-  id             String  @id @default(uuid())
-  ativo          Boolean @default(true)
+  id             String   @id @default(uuid())
+  ativo          Boolean  @default(true)
   frequenciaDias Int[]
   descricao      String
   horarios       String[]

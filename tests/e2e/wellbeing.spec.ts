@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { signInAs } from "./session";
 
 test.beforeEach(async ({ page }) => {
+  await signInAs(page, "CUIDADOR");
   await page.addInitScript(() =>
     window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
   );
