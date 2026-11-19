@@ -381,6 +381,26 @@ Erros usam `{ error, code, fields? }` e estados HTTP `400`, `401`, `403`, `404` 
 
 As páginas usam `period` e `anchor` no URL; semanas começam à segunda-feira e meses são de calendário. Intervalos explícitos usam `from/to`. Na API de evolução, `periodo` sem `anchor` conserva as janelas móveis existentes; com `anchor` usa calendário; `periodo=custom` exige `from/to`. O fuso é `Europe/Lisbon`. As médias ponderam os registos existentes, sem preencher lacunas com zero.
 
+### Cache entre pedidos do Bem-estar
+
+A aplicação reutiliza no servidor as preferências, a existência de registos e os registos de intervalos até 186 dias. Evolução, Padrões e Histórico podem partilhar o mesmo intervalo; pesquisa, filtros, ordenação e cálculos continuam no servidor. Consultas sem intervalo definido, intervalos maiores, último registo e detalhes individuais continuam a consultar a BD.
+
+A cache é separada por cuidador e usa memória de **uma única instância Next.js**, com prazo máximo de cinco minutos (`stale: 0`, `revalidate: 299`, `expire: 300`). Cada pedido ao servidor autentica e autoriza a conta antes de aceder à cache. Criar/apagar registos, apagar o histórico ou guardar preferências invalida os dados correspondentes; eliminar a conta invalida ambos os grupos. As APIs e Server Actions partilham esta lógica. Alterações diretas à BD dependem do prazo de renovação.
+
+`BEM_ESTAR_CACHE_ENABLED` está ativa por defeito. Definir `BEM_ESTAR_CACHE_ENABLED=false` no ambiente do servidor e reiniciá-lo para desativar a cache entre pedidos, mantendo a deduplicação por render. A funcionalidade não requer migrações ou novas dependências.
+
+Reinícios, builds e remoção de entradas da memória podem provocar novas consultas. Antes de usar várias instâncias ou alojamento serverless, é necessário rever armazenamento e invalidação partilhados. Páginas já abertas noutro separador não recebem atualizações automáticas: é necessário recarregar. O router do navegador mantém os seus próprios dados e pode aplicar o mínimo de 30 segundos do Next.js; as Actions continuam a revalidar o layout após alterações.
+
+Para validar contagens de consultas a frio/a quente em PowerShell:
+
+```powershell
+$env:CQC_E2E_QUERY_METRICS = '1'
+$env:BEM_ESTAR_CACHE_ENABLED = 'true'
+node scripts/test-e2e.mjs tests/e2e/request-deduplication.spec.ts tests/e2e/wellbeing-cache.spec.ts
+```
+
+Os contadores só são ativados juntamente com `CQC_E2E=1`, configurada pelo executor, e emitem apenas categorias, sem SQL ou dados pessoais. A expiração pode ser testada separadamente com `CQC_E2E_CACHE_TTL_SECONDS=3` e `--grep 'expira entradas'`; esse prazo reduzido é ignorado fora de E2E. Para testar o bypass, usar `BEM_ESTAR_CACHE_ENABLED=false` com `tests/e2e/request-deduplication.spec.ts`. Estas variáveis de teste não devem ser usadas no ambiente normal da aplicação.
+
 ### Configuração e migração
 
 Depois de obter as alterações, aplicar a migração aditiva e gerar o cliente, usando a versão de Prisma instalada no projeto:
