@@ -395,8 +395,12 @@
   font-weight: 500;
 }
 .mood-choice-icon > span {
+  display: flex;
   flex-shrink: 0;
-  transform: scale(0.75);
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
 }
 .mood-choice-icon {
   width: 53px;
@@ -404,7 +408,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  flex-shrink: 0;
+}
+.mood-choice-icon .asset,
+.metric-icon .asset {
+  align-self: center;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .stress-disc {
   width: 46px;
@@ -680,10 +692,15 @@
   height: 34px;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 .metric-icon > span {
+  display: flex;
   flex-shrink: 0;
-  transform: scale(0.53125);
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
 }
 .overview {
   padding-top: 16px;
@@ -710,9 +727,6 @@
   color: var(--link);
 }
 
-.mood-choice-icon > span {
-  transform: scale(0.85);
-}
 .mood-choice-icon + .choice-text {
   width: 112px;
 }
