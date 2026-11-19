@@ -194,6 +194,12 @@
   flex-direction: column;
   gap: 16px;
 }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
 .page-heading {
   margin-bottom: 4px;
 }
@@ -419,6 +425,9 @@
   padding: 8px;
   font-size: 13px;
 }
+.context-chip:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .context-chip:has(input:checked)::after {
   content: "✓";
   position: absolute;
@@ -620,10 +629,8 @@
 }
 @media (min-width: 768px) {
   .dashboard-grid {
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    align-items: start;
   }
   .span-full {
     grid-column: 1/-1;
