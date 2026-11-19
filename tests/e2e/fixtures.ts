@@ -8,6 +8,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 loadEnvConfig(process.cwd(), true);
 const resolveModule = createRequire(`${process.cwd()}/package.json`);
+export type QueryMetrics = { preferences: number; existence: number; records: number };
 export type App = {
   url: string;
   sql: Client;
@@ -15,6 +16,7 @@ export type App = {
   jwtSecret: string;
   schema: string;
   logs: () => string;
+  queryMetrics: () => QueryMetrics;
 };
 export const test = base.extend<{
   account: {
@@ -37,6 +39,8 @@ export const test = base.extend<{
     await sql.query(`CREATE SCHEMA "${schema}"`);
     let child: ReturnType<typeof spawn> | undefined;
     let logs = "";
+    const queryMetrics: QueryMetrics = { preferences: 0, existence: 0, records: 0 };
+    let metricBuffer = "";
     try {
       await sql.query(`SET search_path TO "${schema}"`);
       for (const name of (await readdir("prisma/migrations")).sort()) {
@@ -61,7 +65,15 @@ export const test = base.extend<{
         stdio: ["ignore", "pipe", "pipe"]
       });
       child.stdout?.on("data", b => {
-        logs = (logs + b.toString()).slice(-16000);
+        const chunk = b.toString();
+        logs = (logs + chunk).slice(-16000);
+        metricBuffer += chunk;
+        const lines = metricBuffer.split("\n");
+        metricBuffer = lines.pop()!;
+        for (const line of lines) {
+          const match = /^CQC_QUERY_METRIC (preferences|existence|records)\r?$/.exec(line);
+          if (match) queryMetrics[match[1] as keyof QueryMetrics]++;
+        }
       });
       child.stderr?.on("data", b => {
         logs = (logs + b.toString()).slice(-16000);
@@ -87,7 +99,8 @@ export const test = base.extend<{
         password,
         jwtSecret,
         schema,
-        logs: () => logs
+        logs: () => logs,
+        queryMetrics: () => ({ ...queryMetrics }),
       });
     } finally {
       child?.kill();

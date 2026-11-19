@@ -12,6 +12,19 @@ function createPrismaClient() {
   const schema = connectionString ? new URL(connectionString).searchParams.get("schema") ?? "public" : "public";
   const adapter = new PrismaPg({ connectionString }, { schema });
 
+  if (process.env.CQC_E2E === "1" && process.env.CQC_E2E_QUERY_METRICS === "1") {
+    const client = new PrismaClient({ adapter, log: [{ emit: "event", level: "query" }, "error"] });
+    client.$on("query", event => {
+      // Test-only counters: never emit SQL, parameters or personal information.
+      const category = event.query.includes('"preferencias_bem_estar"') ? "preferences"
+        : event.query.includes('"registos_humor"') && /^\s*SELECT\b/i.test(event.query)
+          ? /\bCOUNT\s*\(/i.test(event.query) ? "existence" : "records"
+          : null;
+      if (category) process.stdout.write(`CQC_QUERY_METRIC ${category}\n`);
+    });
+    return client;
+  }
+
   return new PrismaClient({
     adapter,
     log:
