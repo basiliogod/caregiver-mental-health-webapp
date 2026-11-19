@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { levelStyle } from "../colors";
 import type { EntryView } from "../types";
+import { LevelMetric } from "./level-metric";
 
 export function PointEntries({
   entries,
@@ -20,19 +20,9 @@ export function PointEntries({
             <time dateTime={entry.recordedAt}>
               {entry.dateTimeLabel}
             </time>
-            <div className="badge-list">
-              <span
-                className="level-badge"
-                style={levelStyle("mood", entry.mood)}
-              >
-                Humor {entry.mood}/5
-              </span>
-              <span
-                className="level-badge"
-                style={levelStyle("stress", entry.stress)}
-              >
-                Stress {entry.stress}/5
-              </span>
+            <div className="point-entry-metrics">
+              <LevelMetric kind="mood" score={entry.mood} showMetric size="compact" />
+              <LevelMetric kind="stress" score={entry.stress} showMetric size="compact" />
             </div>
             {entry.note && <p className="tooltip-note">{entry.note}</p>}
           </Link>

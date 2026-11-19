@@ -822,24 +822,75 @@
   line-height: var(--text-body-small--line-height);
 }
 .highlight-date {
+  margin-top: auto;
   white-space: nowrap;
 }
 .highlight-link {
   justify-content: space-between;
   font-size: var(--text-caption);
   gap: 0;
-  white-space: nowrap;
+  white-space: normal;
 }
 .highlight-link .ui-icon {
   width: var(--size-icon-small);
   height: var(--size-icon-small);
 }
-.level-badge {
-  background: var(--level-background);
-  color: var(--level-foreground);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-nav-label);
-  font-size: var(--text-caption);
+.level-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--foreground);
+}
+.level-metric-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.level-metric-value {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.level-metric[data-size="compact"] .level-metric-value {
+  font-size: 1.25rem;
+}
+.level-metric-scale {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.level-metric-name,
+.level-metric-label {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.level-metric-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--level-border);
+}
+.level-metric-face.asset {
+  display: block;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.level-metric[data-size="compact"] .level-metric-face {
+  width: 24px;
+  height: 24px;
+}
+.point-entry-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 12px;
 }
 .chart-stage {
   position: relative;
