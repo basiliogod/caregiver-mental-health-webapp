@@ -14,6 +14,15 @@ const caregiver = cache(async () => {
   if (!user) throw new WellbeingError(401, "unauthorized", "Inicia sessão com uma conta de cuidador para consultar o teu bem-estar.");
   return user.id;
 });
+// React cache is scoped to the current server render. Authenticate before
+// calling these helpers; the caregiver ID keeps their arguments explicit.
+const preferencesForCaregiver = cache(async (cuidadorId: string): Promise<PeriodPreferences> => {
+  const row = await prisma.preferenciasBemEstar.findUnique({ where: { cuidadorId } });
+  return row ? parsePreferences(row.periodos) : [...DEFAULT_PREFERENCES] as PeriodPreferences;
+});
+const hasRecordsForCaregiver = cache(async (cuidadorId: string) =>
+  (await prisma.registoHumor.count({ where: { cuidadorId } })) > 0,
+);
 async function own(id: string, userId: string) {
   if (typeof id !== "string" || !id.trim()) invalid("Identificador de registo inválido.");
   const row = await MoodRepository.findById(id);
@@ -103,12 +112,7 @@ export async function deleteAllRecords() {
   };
 }
 export async function getPreferences(): Promise<PeriodPreferences> {
-  const row = await prisma.preferenciasBemEstar.findUnique({
-    where: {
-      cuidadorId: await caregiver()
-    }
-  });
-  return row ? parsePreferences(row.periodos) : [...DEFAULT_PREFERENCES] as PeriodPreferences;
+  return preferencesForCaregiver(await caregiver());
 }
 export async function savePreferences(value: unknown) {
   const cuidadorId = await caregiver(),
@@ -153,15 +157,13 @@ export async function pageData(params: URLSearchParams, defaultPeriod: Period = 
     p.set("from", filters.range.from);
     p.set("to", filters.range.to);
   }
-  const [rows, hasAny, preferences] = await Promise.all([listRecords(p), prisma.registoHumor.count({
-    where: {
-      cuidadorId: userId
-    }
-  }), getPreferences()]);
+  const [rows, hasAny, preferences] = await Promise.all([
+    listRecords(p), hasRecordsForCaregiver(userId), preferencesForCaregiver(userId),
+  ]);
   const entries = rows.registos.map(presentEntry);
   return {
     entries,
-    hasAny: hasAny > 0,
+    hasAny,
     filters,
     preferences,
     nav: navigation(selection, params),
