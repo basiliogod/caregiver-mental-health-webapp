@@ -16,7 +16,7 @@ import { NIVEIS_HUMOR } from "@/lib/humor";
 import type { PeriodSelection } from "./types";
 import type { MoodEntry } from "./types";
 function chartPoints(rows: MoodEntry[], selection: PeriodSelection) {
-  const views = rows.map(e => presentEntry({ id:e.id, cuidadorId:"test", dataHora:new Date(e.recordedAt), nivel:NIVEIS_HUMOR[e.mood-1], nivelStress:e.stress, tagsContexto:e.contextIds, notasOpcionais:e.note }));
+  const views = rows.map(e => presentEntry({ id:e.id, cuidadorId:"test", dataHora:new Date(e.recordedAt), nivel:NIVEIS_HUMOR[e.mood-1], nivelStress:e.stress, tagsContexto:e.contextIds, notasOpcionais:e.note, outroContextoPositivo:null, outroContextoNegativo:null }));
   return statistics(views, selection).pontosGrafico;
 }
 const entries = makeFixtures();

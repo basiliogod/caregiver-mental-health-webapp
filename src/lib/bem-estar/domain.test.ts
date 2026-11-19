@@ -15,7 +15,9 @@ function entry(id: string, date: string, nivel: RegistoHumor["nivel"], nivelStre
     nivel,
     nivelStress,
     tagsContexto: ["CANSACO"],
-    notasOpcionais: null
+    notasOpcionais: null,
+    outroContextoPositivo: null,
+    outroContextoNegativo: null,
   });
 }
 describe("contratos de bem-estar", () => {

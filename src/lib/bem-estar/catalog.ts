@@ -91,7 +91,41 @@ export const PERIODS = [{
 }] as const;
 export const DEFAULT_PREFERENCES: PeriodPreferences = ["week", "month", "quarter"];
 import { CONTEXTOS_HUMOR, NIVEIS_HUMOR } from "@/lib/humor";
-export const CONTEXTS = CONTEXTOS_HUMOR;
+import type { ContextoHumor } from "@/generated/prisma/enums";
+export type ContextGroup = "positive" | "difficulty";
+export const OTHER_CONTEXT_MAX_LENGTH = 300;
+export const OTHER_CONTEXTS = [
+  { id: "OUTRO_POSITIVO", group: "positive", field: "outroContextoPositivo", label: "Outro contexto positivo", choiceLabel: "Outro (positivo)" },
+  { id: "OUTRO", group: "difficulty", field: "outroContextoNegativo", label: "Outro contexto negativo", choiceLabel: "Outro (negativo)" },
+] as const;
+export type OtherContextField = typeof OTHER_CONTEXTS[number]["field"];
+export type OtherContextDescriptions = Record<OtherContextField, string>;
+const CONTEXT_GROUPS: Record<ContextoHumor, ContextGroup> = {
+  CANSACO: "difficulty",
+  FALTA_SONO: "difficulty",
+  ACUMULACAO_TAREFAS: "difficulty",
+  PREOCUPACAO: "difficulty",
+  FALTA_APOIO: "difficulty",
+  FALTA_TEMPO: "difficulty",
+  SAUDE_PESSOA_CUIDADA: "difficulty",
+  SOBRECARGA: "difficulty",
+  SOLIDAO: "difficulty",
+  OUTRO: "difficulty",
+  DESCANSO: "positive",
+  DORMIR_BEM: "positive",
+  APOIO_OUTRAS_PESSOAS: "positive",
+  TEMPO_PARA_MIM: "positive",
+  MOMENTOS_AGRADAVEIS: "positive",
+  TAREFAS_ORGANIZADAS: "positive",
+  COMPANHIA: "positive",
+  ATIVIDADE_FISICA: "positive",
+  MELHORIA_PESSOA_CUIDADA: "positive",
+  OUTRO_POSITIVO: "positive",
+};
+export const CONTEXTS = CONTEXTOS_HUMOR.map(context => ({
+  ...context,
+  group: CONTEXT_GROUPS[context.id],
+}));
 export const LIMITS = {
   lowMood: 2,
   highStress: 4,

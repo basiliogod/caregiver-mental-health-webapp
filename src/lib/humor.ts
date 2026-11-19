@@ -23,5 +23,15 @@ const CONTEXT_LABELS: Record<ContextoHumor, string> = {
   SOBRECARGA: "Sobrecarga",
   SOLIDAO: "Solidão",
   OUTRO: "Outro",
+  DESCANSO: "Descanso",
+  DORMIR_BEM: "Dormir bem",
+  APOIO_OUTRAS_PESSOAS: "Apoio de outras pessoas",
+  TEMPO_PARA_MIM: "Tempo para mim",
+  MOMENTOS_AGRADAVEIS: "Momentos agradáveis",
+  TAREFAS_ORGANIZADAS: "Tarefas organizadas",
+  COMPANHIA: "Companhia",
+  ATIVIDADE_FISICA: "Atividade física",
+  MELHORIA_PESSOA_CUIDADA: "Melhoria da pessoa cuidada",
+  OUTRO_POSITIVO: "Outro (positivo)",
 };
 export const CONTEXTOS_HUMOR = Object.values(ContextoHumor).map(id => ({ id, label: CONTEXT_LABELS[id] }));

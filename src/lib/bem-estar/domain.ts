@@ -2,7 +2,7 @@ import { ContextoHumor } from "@/generated/prisma/enums";
 import type { RegistoHumor } from "@/generated/prisma/client";
 import type { DateRange, EntryView, HistoryFilters, MoodScore, Period, PeriodPreferences, PeriodSelection } from "@/features/bem-estar/types";
 import { addDays, average, calendarDate, contextCounts, dayKey, filterEntries, formatDate, highlights, isDateKey, periodRange, rangeLabel, shiftPeriod } from "@/features/bem-estar/selectors";
-import { CATALOG, CONTEXTS, DEFAULT_PREFERENCES, LIMITS, MOODS, PERIODS, STRESS } from "./catalog";
+import { CATALOG, CONTEXTS, DEFAULT_PREFERENCES, LIMITS, MOODS, PERIODS, STRESS, OTHER_CONTEXTS, OTHER_CONTEXT_MAX_LENGTH, type OtherContextField } from "./catalog";
 import { NIVEIS_HUMOR, pontuacaoHumor } from "@/lib/humor";
 import { fimDiaLisboa, inicioDiaLisboa } from "@/lib/datas";
 export class WellbeingError extends Error {
@@ -28,15 +28,27 @@ export function parseCreate(value: unknown) {
   if (typeof nivel !== "string" || !NIVEIS_HUMOR.includes(nivel as typeof NIVEIS_HUMOR[number])) invalid("O nível de humor deve ser um dos valores de NivelHumor.", "nivel");
   if (typeof nivelStress !== "number" || !Number.isInteger(nivelStress) || nivelStress < 1 || nivelStress > 5) invalid("O nível de stress deve ser um valor inteiro entre 1 e 5.", "nivelStress");
   if (!Array.isArray(tagsContexto) || tagsContexto.some(c => typeof c !== "string" || !Object.values(ContextoHumor).includes(c as ContextoHumor)) || new Set(tagsContexto).size !== tagsContexto.length) invalid("Contextos inválidos ou repetidos.", "tagsContexto");
+  const contexts = tagsContexto as ContextoHumor[];
   if (notasOpcionais != null && typeof notasOpcionais !== "string") invalid("A nota deve ser texto.", "notasOpcionais");
+  function otherDescription(field: OtherContextField, id: ContextoHumor) {
+    const raw = body[field];
+    if (raw == null) return null;
+    if (typeof raw !== "string") invalid("A descrição do contexto deve ser texto.", field);
+    const text = raw.trim();
+    if (text.length > OTHER_CONTEXT_MAX_LENGTH) invalid(`A descrição deve ter até ${OTHER_CONTEXT_MAX_LENGTH} caracteres.`, field);
+    if (text && !contexts.includes(id)) invalid("Seleciona Outro no grupo correspondente para indicar a descrição.", field);
+    return text || null;
+  }
   if (dataHora !== undefined) {
     if (typeof dataHora !== "string" || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(dataHora) || !isDateKey(dataHora.slice(0, 10)) || !Number.isFinite(Date.parse(dataHora))) invalid("Indica uma data ISO válida com fuso horário.", "dataHora");
   }
   return {
     nivel: nivel as typeof NIVEIS_HUMOR[number],
     nivelStress,
-    tagsContexto: tagsContexto as ContextoHumor[],
+    tagsContexto: contexts,
     notasOpcionais: typeof notasOpcionais === "string" ? notasOpcionais.trim() || null : null,
+    outroContextoPositivo: otherDescription("outroContextoPositivo", "OUTRO_POSITIVO"),
+    outroContextoNegativo: otherDescription("outroContextoNegativo", "OUTRO"),
     ...(dataHora !== undefined ? {
       dataHora: new Date(dataHora as string)
     } : {})
@@ -163,7 +175,11 @@ export function presentEntry(r: RegistoHumor): EntryView {
     moodLabel: MOODS[mood - 1].label,
     moodAsset: MOODS[mood - 1].asset,
     stressLabel: STRESS[r.nivelStress - 1].label,
-    contextLabels: r.tagsContexto.map(id => CONTEXTS.find(c => c.id === id)!.label)
+    contextLabels: r.tagsContexto.map(id => {
+      const other = OTHER_CONTEXTS.find(option => option.id === id);
+      const description = other ? r[other.field] : null;
+      return description ? `${other!.choiceLabel}: ${description}` : CONTEXTS.find(c => c.id === id)!.label;
+    })
   };
 }
 export function statistics(entries: EntryView[], selection: PeriodSelection, range = periodRange(selection)) {

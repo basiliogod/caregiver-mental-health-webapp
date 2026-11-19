@@ -10,6 +10,8 @@ export interface CreateRegistoHumorInput {
   nivelStress: number;
   tagsContexto?: ContextoHumor[];
   notasOpcionais?: string | null;
+  outroContextoPositivo?: string | null;
+  outroContextoNegativo?: string | null;
   dataHora?: Date;
 }
 
@@ -80,6 +82,8 @@ export class MoodRepository {
       ).map((c) => c.id);
       where.OR = [
         { notasOpcionais: { contains: termo, mode: "insensitive" } },
+        { outroContextoPositivo: { contains: termo, mode: "insensitive" } },
+        { outroContextoNegativo: { contains: termo, mode: "insensitive" } },
         { tagsContexto: { hasSome: contextos } },
       ];
     }
