@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { formatDate } from "../selectors";
-import { levelStyle } from "../colors";
-import type { MoodEntry } from "../types";
+import type { EntryView } from "../types";
+import { LevelMetric } from "./level-metric";
 
 export function PointEntries({
   entries,
   query,
 }: {
-  entries: readonly MoodEntry[];
+  entries: readonly EntryView[];
   query: string;
 }) {
   return (
@@ -19,26 +18,11 @@ export function PointEntries({
             href={`/bem-estar/historico/${entry.id}?${query}`}
           >
             <time dateTime={entry.recordedAt}>
-              {formatDate(entry.recordedAt, {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {entry.dateTimeLabel}
             </time>
-            <div className="badge-list">
-              <span
-                className="level-badge"
-                style={levelStyle("mood", entry.mood)}
-              >
-                Humor {entry.mood}/5
-              </span>
-              <span
-                className="level-badge"
-                style={levelStyle("stress", entry.stress)}
-              >
-                Stress {entry.stress}/5
-              </span>
+            <div className="point-entry-metrics">
+              <LevelMetric kind="mood" score={entry.mood} showMetric size="compact" />
+              <LevelMetric kind="stress" score={entry.stress} showMetric size="compact" />
             </div>
             {entry.note && <p className="tooltip-note">{entry.note}</p>}
           </Link>

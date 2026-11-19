@@ -1,3 +1,4 @@
+import { LIMITS } from "@/lib/bem-estar/catalog";
 import { prisma } from "@/lib/prisma";
 import { ContextoHumor, NivelHumor, Prisma } from "@/generated/prisma/client";
 import { CONTEXTOS_HUMOR, NIVEIS_HUMOR } from "@/lib/humor";
@@ -9,6 +10,8 @@ export interface CreateRegistoHumorInput {
   nivelStress: number;
   tagsContexto?: ContextoHumor[];
   notasOpcionais?: string | null;
+  outroContextoPositivo?: string | null;
+  outroContextoNegativo?: string | null;
   dataHora?: Date;
 }
 
@@ -53,12 +56,12 @@ export class MoodRepository {
       cuidadorId: filters.cuidadorId,
     };
     if (filters.lowMood || filters.filtro === "humor_baixo") {
-      where.nivel = { in: NIVEIS_HUMOR.slice(0, 2) };
+      where.nivel = { in: NIVEIS_HUMOR.slice(0, LIMITS.lowMood) };
     } else if (filters.nivel !== undefined) {
       where.nivel = NIVEIS_HUMOR[filters.nivel - 1];
     }
     if (filters.highStress || filters.filtro === "stress_elevado") {
-      where.nivelStress = { gte: 4 };
+      where.nivelStress = { gte: LIMITS.highStress };
     } else if (filters.nivelStress !== undefined) {
       where.nivelStress = filters.nivelStress;
     }
@@ -79,6 +82,8 @@ export class MoodRepository {
       ).map((c) => c.id);
       where.OR = [
         { notasOpcionais: { contains: termo, mode: "insensitive" } },
+        { outroContextoPositivo: { contains: termo, mode: "insensitive" } },
+        { outroContextoNegativo: { contains: termo, mode: "insensitive" } },
         { tagsContexto: { hasSome: contextos } },
       ];
     }
@@ -91,7 +96,7 @@ export class MoodRepository {
   static findByDateRange(cuidadorId: string, dataInicio: Date, dataFim: Date) {
     return prisma.registoHumor.findMany({
       where: { cuidadorId, dataHora: { gte: dataInicio, lte: dataFim } },
-      orderBy: { dataHora: "asc" },
+      orderBy: [{ dataHora: "asc" }, { id: "asc" }],
     });
   }
 

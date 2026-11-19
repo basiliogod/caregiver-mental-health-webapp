@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Panel } from "@/components/data-display/primitives";
 import { Asset } from "@/components/layout/asset";
-import { contextLabel, DISCLAIMER, MOODS, STRESS } from "../content";
-import { formatDate } from "../selectors";
-import type { MoodEntry } from "../types";
+import { DISCLAIMER } from "../presentation";
+import type { EntryView } from "../types";
 import { levelStyle } from "../colors";
 import { ChevronRight, Heart } from "lucide-react";
 
@@ -11,10 +10,10 @@ export function EntryMetrics({
   entry,
   large = false,
 }: {
-  entry: MoodEntry;
+  entry: EntryView;
   large?: boolean;
 }) {
-  const mood = MOODS[entry.mood - 1];
+  const mood = { asset: entry.moodAsset, label: entry.moodLabel };
   return (
     <div className="entry-metrics">
       <div
@@ -51,11 +50,11 @@ export function EntryMetrics({
           {large ? (
             <>
               <strong>{entry.stress}/5</strong>
-              <b>{STRESS[entry.stress - 1].label}</b>
+              <b>{entry.stressLabel}</b>
             </>
           ) : (
             <b>
-              {STRESS[entry.stress - 1].label} · {entry.stress}/5
+              {entry.stressLabel} · {entry.stress}/5
             </b>
           )}
         </div>
@@ -63,13 +62,13 @@ export function EntryMetrics({
     </div>
   );
 }
-export function EntryContexts({ entry }: { entry: MoodEntry }) {
+export function EntryContexts({ entry }: { entry: EntryView }) {
   return (
     <div className="badge-list">
       {entry.contextIds.length ? (
-        entry.contextIds.map((id) => (
-          <span key={id} className="badge">
-            {contextLabel(id)}
+        entry.contextLabels.map((label) => (
+          <span key={label} className="badge">
+            {label}
           </span>
         ))
       ) : (
@@ -82,7 +81,7 @@ export function MoodEntryDetails({
   entry,
   actions,
 }: {
-  entry: MoodEntry;
+  entry: EntryView;
   actions?: React.ReactNode;
 }) {
   return (
@@ -110,30 +109,25 @@ export function MoodEntryCard({
   entry,
   href,
 }: {
-  entry: MoodEntry;
+  entry: EntryView;
   href: string;
 }) {
   return (
     <Link
       href={href}
-      aria-label={`Ver registo de ${formatDate(entry.recordedAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`}
     >
+      <span className="sr-only">Ver registo de </span>
       <Panel className="entry-card">
         <div className="row">
           <h2>
-            {formatDate(entry.recordedAt, {
-              day: "numeric",
-              month: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {entry.dateTimeLabel}
           </h2>
           <ChevronRight className="ui-icon" aria-hidden="true" />
         </div>
         <EntryMetrics entry={entry} />
         <p className="quiet">
           {entry.contextIds.length
-            ? entry.contextIds.map(contextLabel).join(" · ")
+            ? entry.contextLabels.join(" · ")
             : "Não indicado"}
         </p>
         <span className="link-text self-end">

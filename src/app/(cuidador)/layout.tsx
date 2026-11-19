@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { CarerShell } from "@/components/layout/carer-shell";
-import { WellbeingProvider } from "@/features/bem-estar/hooks/use-wellbeing";
 import { DataState } from "@/components/data-display/primitives";
 import { getCurrentSession } from "@/lib/auth";
 import { LOGIN_PATH } from "@/lib/auth-routes";
@@ -14,7 +13,7 @@ async function CarerGate({ children }: { children: React.ReactNode }) {
   if (session?.role !== "CUIDADOR") redirect(LOGIN_PATH);
   return (
     <CarerShell>
-      <WellbeingProvider>{children}</WellbeingProvider>
+      {children}
     </CarerShell>
   );
 }

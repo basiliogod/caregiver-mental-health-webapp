@@ -37,6 +37,16 @@ enum ContextoHumor {
   SOBRECARGA
   SOLIDAO
   OUTRO
+  DESCANSO
+  DORMIR_BEM
+  APOIO_OUTRAS_PESSOAS
+  TEMPO_PARA_MIM
+  MOMENTOS_AGRADAVEIS
+  TAREFAS_ORGANIZADAS
+  COMPANHIA
+  ATIVIDADE_FISICA
+  MELHORIA_PESSOA_CUIDADA
+  OUTRO_POSITIVO
 }
 
 enum TipoRemetente {
@@ -84,8 +94,9 @@ model Utilizador {
   consentimentoAnonimizacao Boolean?
 
   // Relações do Cuidador
-  registosHumor         RegistoHumor[]
-  conversas             Conversa[]
+  preferenciasBemEstar PreferenciasBemEstar?
+  registosHumor        RegistoHumor[]
+  conversas            Conversa[]
   configuracoesLembrete ConfiguracaoLembrete[]
   pessoasCuidadas       PessoaCuidada[]
   alertasRecebidos      AlertaRiscoCuidador[]  @relation("CuidadorAlertado")
@@ -104,6 +115,8 @@ model RegistoHumor {
   nivelStress    Int
   tagsContexto   ContextoHumor[] @default([])
   notasOpcionais String?
+  outroContextoPositivo String?
+  outroContextoNegativo String?
 
   cuidadorId String
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
@@ -232,4 +245,12 @@ model ExercicioAlivio {
   conversa   Conversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@map("exercicios_alivio")
+}
+
+model PreferenciasBemEstar {
+  cuidadorId String @id
+  periodos String[]
+  cuidador Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  @@map("preferencias_bem_estar")
 }

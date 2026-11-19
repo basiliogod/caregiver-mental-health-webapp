@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -7,87 +7,24 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { DEFAULT_PREFERENCES, PERIODS } from "../content";
-import { periodRange, rangeLabel, shiftPeriod } from "../selectors";
-import type { Period, PeriodPreferences, PeriodSelection } from "../types";
+import type { CATALOG } from "@/lib/bem-estar/catalog";
+import type { Period, PeriodPreferences } from "../types";
 import {
-  ChevronLeft,
-  ChevronRight,
   RotateCcw,
-  SlidersHorizontal,
 } from "lucide-react";
-export function PeriodControls({
-  selection,
-  preferences,
-  onChange,
-  onCustomize,
-}: {
-  selection: PeriodSelection;
-  preferences: PeriodPreferences;
-  onChange: (value: PeriodSelection) => void;
-  onCustomize: () => void;
-}) {
-  const choices = preferences.includes(selection.period)
-    ? preferences
-    : [selection.period, ...preferences.slice(1)];
-  return (
-    <div className="page-stack">
-      <div className="row">
-        <span className="text-sm">Períodos de análise</span>
-        <Button variant="ghost" onClick={onCustomize}>
-          <SlidersHorizontal className="ui-icon" aria-hidden="true" />
-          Personalizar
-        </Button>
-      </div>
-      <div className="period-tabs" role="group" aria-label="Período de análise">
-        {choices.map((period) => (
-          <button
-            key={period}
-            aria-pressed={selection.period === period}
-            onClick={() => onChange({ ...selection, period })}
-          >
-            {PERIODS.find((p) => p.value === period)?.short}
-          </button>
-        ))}
-      </div>
-      <div className="row">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Período anterior"
-          onClick={() => onChange(shiftPeriod(selection, -1))}
-        >
-          <ChevronLeft className="ui-icon" aria-hidden="true" />
-        </Button>
-        <div className="text-center">
-          <p className="text-sm font-bold">
-            {rangeLabel(periodRange(selection))}
-          </p>
-          <p className="caption">Dados ilustrativos</p>
-        </div>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Período seguinte"
-          onClick={() => onChange(shiftPeriod(selection, 1))}
-        >
-          <ChevronRight className="ui-icon" aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
-  );
-}
 export function PeriodPreferencesSheet({
   open,
   onOpenChange,
   value,
-  onSave,
+  onSave, catalog,
 }: {
+  catalog: Pick<typeof CATALOG, "periods" | "defaults">;
   open: boolean;
   onOpenChange: (value: boolean) => void;
   value: PeriodPreferences;
   onSave: (value: PeriodPreferences) => Promise<string | null>;
 }) {
+  const [, startTransition] = useTransition();
   const [draft, setDraft] = useState<PeriodPreferences>([...value]),
     [pending, setPending] = useState(false),
     [error, setError] = useState<string | null>(null),
@@ -95,10 +32,12 @@ export function PeriodPreferencesSheet({
   const distinct = new Set(draft).size === 3;
   async function save() {
     setPending(true);
+    try {
     const message = await onSave(draft);
-    setPending(false);
     setError(message);
     if (!message) onOpenChange(false);
+    } catch { setError("Não foi possível contactar o servidor. Tenta novamente."); }
+    finally { setPending(false); }
   }
   return (
     <Sheet
@@ -116,7 +55,7 @@ export function PeriodPreferencesSheet({
           className="page-stack"
           onSubmit={(e) => {
             e.preventDefault();
-            void save();
+            startTransition(async () => { await save(); });
           }}
         >
           {draft.map((period, index) => (
@@ -132,7 +71,7 @@ export function PeriodPreferencesSheet({
                   setRestored(false);
                 }}
               >
-                {PERIODS.map((option) => (
+                {catalog.periods.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -160,18 +99,7 @@ export function PeriodPreferencesSheet({
             type="button"
             disabled={pending}
             onClick={() => {
-              setDraft(["fortnight", "two-months", "half-year"]);
-              setRestored(false);
-            }}
-          >
-            Experimentar um exemplo personalizado
-          </Button>
-          <Button
-            variant="ghost"
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              setDraft([...DEFAULT_PREFERENCES]);
+              setDraft([...catalog.defaults]);
               setRestored(true);
             }}
           >

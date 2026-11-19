@@ -1,19 +1,17 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect, type App } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { signInAs } from "./session";
 
-/*
- * Login único para cuidadores e administradores. O endpoint de login é
- * simulado: devolve o papel e emite a sessão de teste, sem base de dados.
- */
+/* Login responses are mocked; accounts and sessions use the isolated test server. */
 test.skip(
   process.env.NEXT_PUBLIC_ADMIN_PREVIEW === "true",
   "modo de pré-visualização ativo",
 );
 
-const LOGIN_URL = /localhost:3000\/login(\?.*)?$/;
+const LOGIN_URL = /localhost:\d+\/login(\?.*)?$/;
 
-async function mockLogin(page: Page) {
+async function mockLogin(page: Page, app: App) {
   await page.route("**/api/auth/login", async (route) => {
     const { email, password } = route.request().postDataJSON();
     const role =
@@ -31,7 +29,7 @@ async function mockLogin(page: Page) {
           error: "Credenciais inválidas. Verifique o e-mail e a palavra-passe.",
         },
       });
-    await signInAs(page, role);
+    await signInAs(page, role, app);
     return route.fulfill({ json: { user: { id: "u1", email, role } } });
   });
 }
@@ -42,11 +40,8 @@ async function fill(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() =>
-    window.sessionStorage.setItem("cqc.wellbeing.scenario", "demo"),
-  );
-  await mockLogin(page);
+test.beforeEach(async ({ page, app }) => {
+  await mockLogin(page, app);
 });
 
 test("as duas áreas exigem sessão e usam a mesma página de login", async ({
@@ -86,7 +81,7 @@ test("o administrador entra no painel e regressa ao destino pedido", async ({
 test("um destino de outra área ou externo é ignorado", async ({ page }) => {
   await page.goto("/login?next=%2F%2Fexemplo.com");
   await fill(page, "cuidador@exemplo.pt", "certa");
-  await expect(page).toHaveURL(/localhost:3000\/bem-estar$/);
+  await expect(page).toHaveURL(/localhost:\d+\/bem-estar$/);
 });
 
 test("credenciais inválidas mostram o erro e mantêm o login", async ({
@@ -103,8 +98,8 @@ test("credenciais inválidas mostram o erro e mantêm o login", async ({
   await expect(page.getByLabel("Palavra-passe")).toHaveValue("errada");
 });
 
-test("o cuidador termina a sessão a partir do perfil", async ({ page }) => {
-  await signInAs(page, "CUIDADOR");
+test("o cuidador termina a sessão a partir do perfil", async ({ page, app }) => {
+  await signInAs(page, "CUIDADOR", app);
   await page.goto("/perfil");
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(LOGIN_URL);

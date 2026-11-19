@@ -16,6 +16,7 @@
 
 # Next.js and production builds
 /.next/
+/.next-e2e/
 /out/
 /build/
 

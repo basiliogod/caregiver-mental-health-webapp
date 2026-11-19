@@ -1,12 +1,10 @@
 import "dotenv/config";
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 import { signInAs } from "./session";
 
-/*
- * O painel é exercitado sem base de dados: a sessão é um JWT assinado com a
- * chave de desenvolvimento e a API interna é simulada no browser.
- */
+/* The panel API is mocked in the browser; sessions use the isolated test server. */
 const EMAIL = "ana.cuidadora@email.com";
 
 // Estes testes simulam a API real e exigem sessão; ficam de parte em pré-visualização.
@@ -206,8 +204,8 @@ test("o painel exige sessão de administrador", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("gestão do diretório de recursos", async ({ page }, info) => {
-  await signInAs(page, "ADMINISTRADOR");
+test("gestão do diretório de recursos", async ({ page, app }, info) => {
+  await signInAs(page, "ADMINISTRADOR", app);
   await mockApi(page);
   await page.goto("/admin/recursos");
   await expect(
@@ -320,9 +318,10 @@ test("gestão do diretório de recursos", async ({ page }, info) => {
 test("cuidadores em risco: filtros, detalhe e contacto", async ({
   page,
   context,
+  app,
 }, info) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await signInAs(page, "ADMINISTRADOR");
+  await signInAs(page, "ADMINISTRADOR", app);
   const db = await mockApi(page);
   await page.goto("/admin/cuidadores-risco");
   const cards = page.locator("a.admin-card").filter({ visible: true });
@@ -389,9 +388,9 @@ test("cuidadores em risco: filtros, detalhe e contacto", async ({
   ).toBeVisible();
 });
 
-test("acessibilidade do painel nos dois temas", async ({ page }) => {
+test("acessibilidade do painel nos dois temas", async ({ page, app }) => {
   test.setTimeout(120000);
-  await signInAs(page, "ADMINISTRADOR");
+  await signInAs(page, "ADMINISTRADOR", app);
   await mockApi(page);
   for (const theme of ["light", "dark"]) {
     await page.goto("/admin/recursos");

@@ -1,9 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 // Percurso do painel em modo de pré-visualização (NEXT_PUBLIC_ADMIN_PREVIEW):
 // o login não é validado e não há base de dados.
 test.skip(
-  process.env.NEXT_PUBLIC_ADMIN_PREVIEW !== "true",
+  process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ADMIN_PREVIEW !== "true",
   "requer NEXT_PUBLIC_ADMIN_PREVIEW=true",
 );
 

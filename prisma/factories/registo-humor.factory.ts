@@ -90,6 +90,8 @@ export class RegistoHumorFactory extends Factory<RegistoHumor> {
           : context.faker.number.int({ min: 1, max: 3 }),
       tagsContexto:
         this.perfil === "equilibrado" ? [] : ["CANSACO", "ACUMULACAO_TAREFAS"],
+      outroContextoPositivo: null,
+      outroContextoNegativo: null,
       notasOpcionais: context.faker.helpers.arrayElement([
         null,
         "Consegui reservar algum tempo para descansar.",

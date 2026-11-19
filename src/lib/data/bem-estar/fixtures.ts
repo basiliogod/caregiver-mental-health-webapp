@@ -10,7 +10,7 @@ export function makeFixtures(): MoodEntry[] {
         mood: (((day + month) % 3) + 2) as MoodScore,
         stress: (((day + month + 1) % 4) + 1) as MoodScore,
         contextIds:
-          day % 3 === 0 ? ["fatigue", "sleep"] : day % 3 === 1 ? ["tasks"] : [],
+          day % 3 === 0 ? ["CANSACO", "FALTA_SONO"] : day % 3 === 1 ? ["ACUMULACAO_TAREFAS"] : [],
         note: "",
       });
     }
@@ -27,9 +27,9 @@ export function makeFixtures(): MoodEntry[] {
       stress: stress[i],
       contextIds:
         i === 1 || i === 4
-          ? ["fatigue", "tasks"]
+          ? ["CANSACO", "ACUMULACAO_TAREFAS"]
           : i === 2
-            ? ["fatigue", "sleep"]
+            ? ["CANSACO", "FALTA_SONO"]
             : [],
       note: "",
     }),

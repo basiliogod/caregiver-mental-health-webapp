@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { Panel } from "@/components/data-display/primitives";
 import { formatDate } from "../selectors";
 import type { Highlight } from "../types";
+import { LevelMetric } from "./level-metric";
 
 export function HighlightCard({
   highlight,
@@ -14,7 +15,7 @@ export function HighlightCard({
   return (
     <Panel className="highlight-card">
       <h3 className="quiet highlight-title">{highlight.title}</h3>
-      <strong className="stat-value">{highlight.score}/5</strong>
+      <LevelMetric kind={highlight.field} score={highlight.score} />
       <time dateTime={highlight.day} className="quiet highlight-date">
         {formatDate(highlight.day)}
       </time>

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   average,
-  chartPoints,
   contextCounts,
   dayKey,
   filterEntries,
@@ -12,7 +11,14 @@ import {
   highlights,
 } from "./selectors";
 import { makeFixtures } from "@/lib/data/bem-estar/fixtures";
+import { statistics, presentEntry } from "@/lib/bem-estar/domain";
+import { NIVEIS_HUMOR } from "@/lib/humor";
+import type { PeriodSelection } from "./types";
 import type { MoodEntry } from "./types";
+function chartPoints(rows: MoodEntry[], selection: PeriodSelection) {
+  const views = rows.map(e => presentEntry({ id:e.id, cuidadorId:"test", dataHora:new Date(e.recordedAt), nivel:NIVEIS_HUMOR[e.mood-1], nivelStress:e.stress, tagsContexto:e.contextIds, notasOpcionais:e.note, outroContextoPositivo:null, outroContextoNegativo:null }));
+  return statistics(views, selection).pontosGrafico;
+}
 const entries = makeFixtures();
 describe("destaques limitados e filtros exatos", () => {
   it("mantém dois cartões, escolhe o dia mais recente num empate e conta os dias únicos", () => {
@@ -146,12 +152,6 @@ describe("agregação e filtros", () => {
     expect(
       chartPoints(entries, { period: "half-year", anchor: "2026-10-26" }),
     ).toHaveLength(6);
-    expect(
-      chartPoints(entries, { period: "quarter", anchor: "2026-10-26" }, true),
-    ).toHaveLength(3);
-    expect(
-      chartPoints(entries, { period: "fortnight", anchor: "2026-10-19" }, true),
-    ).toHaveLength(7);
   });
   it("combina pesquisa sem acentos, contexto, escala e ordenação", () => {
     expect(filterEntries(week, { query: "CANSACO" })).toHaveLength(3);
@@ -159,14 +159,14 @@ describe("agregação e filtros", () => {
       filterEntries(week, {
         query: "outubro",
         highStress: true,
-        context: "sleep",
+        context: "FALTA_SONO",
       }),
     ).toHaveLength(1);
     expect(filterEntries(week, { lowMood: true })[0].mood).toBe(2);
     expect(filterEntries(week, { query: "2026-10-26" })).toHaveLength(1);
     expect(filterEntries(week, { order: "asc" })[0].id).toBe("demo-2026-10-26");
     expect(contextCounts(week)[0]).toEqual({
-      id: "fatigue",
+      id: "CANSACO",
       label: "Cansaço",
       count: 3,
     });

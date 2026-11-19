@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ActionLink,
   PageHeader,
@@ -7,16 +7,16 @@ import {
 } from "@/components/data-display/primitives";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MOODS, STRESS } from "../content";
-import { dayKey } from "../selectors";
-import { useWellbeing } from "../hooks/use-wellbeing";
-import type { ContextId, MoodEntry, MoodScore, StressScore } from "../types";
+import type { CATALOG } from "@/lib/bem-estar/catalog";
+import { OTHER_CONTEXTS, type OtherContextDescriptions } from "@/lib/bem-estar/catalog";
+import { createEntryAction } from "../actions";
+import type { ContextId, EntryView, MoodScore, StressScore } from "../types";
 import { ContextSelector, MoodSelector, StressSelector } from "./selectors";
 import { MoodEntryDetails } from "./mood-entry";
-import { DataBoundary } from "./data-boundary";
 import { ChevronLeft, CircleCheck } from "lucide-react";
-export function RegistrationFlow() {
-  const { createEntry, contexts: catalog } = useWellbeing();
+import { suggestedContextGroup, visibleContexts } from "../context-suggestions";
+export function RegistrationFlow({ catalog }: { catalog: Pick<typeof CATALOG, "moods" | "stress" | "contexts"> }) {
+  const [, startTransition] = useTransition();
   const [step, setStep] = useState(1),
     [mood, setMood] = useState<MoodScore | null>(null),
     [stress, setStress] = useState<StressScore | null>(null);
@@ -24,8 +24,14 @@ export function RegistrationFlow() {
     [note, setNote] = useState(""),
     [pending, setPending] = useState(false),
     [error, setError] = useState<string | null>(null),
-    [saved, setSaved] = useState<MoodEntry | null>(null);
+    [saved, setSaved] = useState<EntryView | null>(null);
   const heading = useRef<HTMLDivElement>(null);
+  const [showAllContexts, setShowAllContexts] = useState(false);
+  const [otherDescriptions, setOtherDescriptions] = useState<OtherContextDescriptions>({
+    outroContextoPositivo: "",
+    outroContextoNegativo: "",
+  });
+  const suggestedGroup = suggestedContextGroup(mood, stress);
   useEffect(() => {
     heading.current?.focus();
   }, [step, saved, error]);
@@ -33,19 +39,24 @@ export function RegistrationFlow() {
     if (mood === null || stress === null || pending) return;
     setPending(true);
     setError(null);
-    const result = await createEntry({
-      mood,
-      stress,
-      contextIds: contexts,
-      note,
+    try {
+    const result = await createEntryAction({
+      nivel: catalog.moods.find(option => option.value === mood)!.nivel,
+      nivelStress: stress,
+      tagsContexto: contexts,
+      ...Object.fromEntries(OTHER_CONTEXTS.map(other => [
+        other.field, contexts.includes(other.id) ? otherDescriptions[other.field] : null,
+      ])),
+      notasOpcionais: note,
     });
     if (result.ok) {
       setSaved(result.data);
     } else setError(result.error.message);
-    setPending(false);
+    } catch { setError("Não foi possível contactar o servidor. Tenta novamente."); }
+    finally { setPending(false); }
   }
   return (
-    <DataBoundary>
+    <>
       <div className="form-container page-stack">
         <div ref={heading} tabIndex={-1} className="outline-none">
           {saved ? (
@@ -104,7 +115,7 @@ export function RegistrationFlow() {
             <MoodEntryDetails entry={saved} />
             <div className="form-actions">
               <ActionLink
-                href={`/bem-estar/evolucao?anchor=${dayKey(saved.recordedAt)}`}
+                href={`/bem-estar/evolucao?anchor=${saved.day}`}
               >
                 Evolução
               </ActionLink>
@@ -132,7 +143,7 @@ export function RegistrationFlow() {
             <Button
               disabled={pending}
               onClick={() => {
-                void save();
+                startTransition(async () => { await save(); });
               }}
             >
               {pending ? "A guardar…" : "Tentar novamente"}
@@ -147,12 +158,12 @@ export function RegistrationFlow() {
             onSubmit={(e) => {
               e.preventDefault();
               if (step < 3) setStep(step + 1);
-              else void save();
+              else startTransition(async () => { await save(); });
             }}
           >
             {step === 1 && (
               <>
-                <MoodSelector options={MOODS} value={mood} onChange={setMood} />
+                <MoodSelector options={catalog.moods} value={mood} onChange={setMood} />
                 <p className="notice">
                   Sem julgamentos. Podes sair sem guardar.
                 </p>
@@ -161,7 +172,7 @@ export function RegistrationFlow() {
             {step === 2 && (
               <>
                 <StressSelector
-                  options={STRESS}
+                  options={catalog.stress}
                   value={stress}
                   onChange={setStress}
                 />
@@ -172,12 +183,28 @@ export function RegistrationFlow() {
             )}
             {step === 3 && (
               <>
-                <ContextSelector
-                  options={catalog}
-                  value={contexts}
-                  onChange={setContexts}
-                  disabled={pending}
-                />
+                <div id="registration-contexts">
+                  <ContextSelector
+                    options={visibleContexts(catalog.contexts, suggestedGroup, showAllContexts, contexts)}
+                    value={contexts}
+                    onChange={setContexts}
+                    disabled={pending}
+                    otherDescriptions={otherDescriptions}
+                    onOtherDescriptionChange={(field, value) => setOtherDescriptions(previous => ({ ...previous, [field]: value }))}
+                  />
+                </div>
+                {suggestedGroup !== null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    aria-expanded={showAllContexts}
+                    aria-controls="registration-contexts"
+                    onClick={() => setShowAllContexts(value => !value)}
+                  >
+                    {showAllContexts ? "Ver sugestões" : "Ver todos os contextos"}
+                  </Button>
+                )}
                 <Panel>
                   <label htmlFor="note">
                     <h2>Se quiseres, acrescenta uma nota</h2>
@@ -228,6 +255,6 @@ export function RegistrationFlow() {
           </form>
         )}
       </div>
-    </DataBoundary>
+    </>
   );
 }
