@@ -131,6 +131,10 @@ export const LIMITS = {
   highStress: 4,
   positiveMood: 4
 } as const;
+export const HISTORY_FILTER_LABELS = {
+  lowMood: `Humor baixo (${Math.min(...MOODS.map(mood => mood.value))}–${LIMITS.lowMood})`,
+  highStress: `Stress elevado (${LIMITS.highStress}–${Math.max(...STRESS.map(stress => stress.value))})`,
+} as const;
 export const WEEKDAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
 export const CATALOG = {
   weekdays: WEEKDAYS,

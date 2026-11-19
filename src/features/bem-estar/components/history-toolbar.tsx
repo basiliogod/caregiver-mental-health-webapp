@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MonthSelector } from "./month-selector";
@@ -37,6 +38,11 @@ export function HistoryToolbar({
   const text = draft.source === (filters.query ?? "") ? draft.value : filters.query ?? "";
   function update(next: Filters) {
     const params = new URLSearchParams();
+    const current = new URLSearchParams(query);
+    for (const key of ["period", "periodo", "anchor"]) {
+      const value = current.get(key);
+      if (value !== null) params.set(key, value);
+    }
     if (next.query) params.set("q", next.query);
     if (next.context) params.set("context", next.context);
     if (next.mood) params.set("mood", String(next.mood));
@@ -68,7 +74,7 @@ export function HistoryToolbar({
       <Input value={text} onChange={e => setDraft({
         source: filters.query ?? "",
         value: e.target.value
-      })} placeholder="Pesquisar por data, contexto ou nota?" className="h-12 rounded-xl bg-card" />
+      })} placeholder="Pesquisar por data, contexto ou nota…" className="h-12 rounded-xl bg-card" />
     </label>
     <div className="row flex-wrap">
       <div className="flex flex-wrap gap-2">
@@ -87,10 +93,10 @@ export function HistoryToolbar({
       </div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => setOpen(true)}>Filtrar</Button>
-        <Button variant="ghost" aria-label={filters.order === "asc" ? "Ordenar pelos mais recentes" : "Ordenar pelos mais antigos"} onClick={() => update({
+        <Button variant="ghost" aria-label={filters.order === "asc" ? "Data: ordenar pelos mais recentes" : "Data: ordenar pelos mais antigos"} onClick={() => update({
           ...filters,
           order: filters.order === "asc" ? "desc" : "asc"
-        })}>Data {filters.order === "asc" ? "?" : "?"}</Button>
+        })}>Data {filters.order === "asc" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}</Button>
       </div>
     </div>
     <HistoryFilters key={`${open}-${query}`} open={open} onOpenChange={setOpen} value={filters} onApply={update} contexts={contexts} />

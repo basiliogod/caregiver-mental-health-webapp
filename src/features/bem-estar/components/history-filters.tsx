@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { HISTORY_FILTER_LABELS } from "@/lib/bem-estar/catalog";
 import type { ContextId, HistoryFilters as Filters } from "../types";
 export function HistoryFilters({
   open,
@@ -81,14 +82,14 @@ export function HistoryFilters({
               checked={!!draft.lowMood}
               onCheckedChange={(v) => setDraft({ ...draft, lowMood: v })}
             />
-            Humor baixo (1–2)
+            {HISTORY_FILTER_LABELS.lowMood}
           </label>
           <label className="filter-check">
             <Checkbox
               checked={!!draft.highStress}
               onCheckedChange={(v) => setDraft({ ...draft, highStress: v })}
             />
-            Stress elevado (4–5)
+            {HISTORY_FILTER_LABELS.highStress}
           </label>
           <label className="field">
             Contexto

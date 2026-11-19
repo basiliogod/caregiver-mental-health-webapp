@@ -115,8 +115,8 @@ export function MoodEntryCard({
   return (
     <Link
       href={href}
-      aria-label={`Ver registo de ${entry.dateTimeLabel}`}
     >
+      <span className="sr-only">Ver registo de </span>
       <Panel className="entry-card">
         <div className="row">
           <h2>
