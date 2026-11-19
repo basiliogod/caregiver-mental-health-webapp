@@ -1,7 +1,9 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
-import { PessoaCuidada, TipoRemetente } from "@/generated/prisma/client";
+import { TipoRemetente } from "@/generated/prisma/client";
+import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -26,53 +28,8 @@ function detetarRiscoCrise(texto: string): boolean {
 }
 
 /**
- * Placeholder estruturado para a integração futura da LLM
- * Quando a API externa de LLM for integrada, substituir apenas o corpo desta função.
- */
-async function gerarRespostaAssistente(
-  mensagemUtilizador: string,
-  dependente: PessoaCuidada | null,
-  emCrise: boolean,
-): Promise<string> {
-  if (emCrise) {
-    return "Lamento muito que estejas a passar por um momento tão difícil e doloroso. Não tens de enfrentar isto sozinho(a). Por favor, entra em contacto imediato com o SNS 24 (808 24 24 24) ou com o 112 se estiveres em perigo imediato. Vou mostrar-te os contactos de apoio disponíveis agora.";
-  }
-
-  const texto = mensagemUtilizador.toLowerCase();
-  const refDependente = dependente ? ` ao cuidar de ${dependente.nome}` : "";
-
-  if (
-    texto.includes("stress") ||
-    texto.includes("tarefas") ||
-    texto.includes("organizar")
-  ) {
-    return `Parece estar a ser um dia exigente${refDependente}. Podemos escolher uma pequena tarefa de cada vez para aliviar essa carga. O que te pesa mais neste momento, ou preferes fazer uma pausa de 2 minutos para respirar?`;
-  }
-
-  if (
-    texto.includes("só") ||
-    texto.includes("sozinho") ||
-    texto.includes("sozinha") ||
-    texto.includes("ajuda")
-  ) {
-    return `Cuidar sem companhia ou apoio pode ser muito desgastante${refDependente}. Há algum familiar, amigo ou associação local com quem possas partilhar um pouco do que estás a sentir hoje?`;
-  }
-
-  if (
-    texto.includes("cansad") ||
-    texto.includes("exaust") ||
-    texto.includes("energia") ||
-    texto.includes("sono")
-  ) {
-    return `Tens dedicado muita energia${refDependente}, e o teu descanso também importa. Que tal fazermos agora uma micropausa guiada de 2 minutos para descomprimir?`;
-  }
-
-  return `Obrigado por partilhares isso comigo. Estou aqui para te ouvir sem julgamentos${refDependente}. Queres contar-me um pouco mais sobre o que aconteceu hoje ou preferes experimentar um breve exercício de respiração?`;
-}
-
-/**
  * POST /api/chat/conversas/[id]/mensagens
- * Envia uma mensagem do utilizador, guarda no histórico e devolve a resposta do Lume
+ * Envia uma mensagem do utilizador, guarda no histórico e devolve a resposta do Lume (via Gemini ou Groq com fallback)
  */
 export async function POST(request: Request, context: RouteContext) {
   try {
@@ -126,12 +83,13 @@ export async function POST(request: Request, context: RouteContext) {
       emCrise,
     );
 
-    // Gerar resposta empática (ponto de integração futura da LLM com contexto clínico)
-    const textoResposta = await gerarRespostaAssistente(
-      conteudo,
-      conversa.pessoaCuidada,
+    // Gerar resposta empática via Gemini / Groq com fallback em cascata
+    const textoResposta = await gerarRespostaLumeComFallback({
+      mensagem: conteudo,
+      historico: conversa.mensagens,
+      dependente: conversa.pessoaCuidada,
       emCrise,
-    );
+    });
 
     // Persistir resposta do assistente
     const mensagemAssistente = await ChatRepository.addMensagem({
@@ -150,6 +108,7 @@ export async function POST(request: Request, context: RouteContext) {
       { status: 201 },
     );
   } catch (error) {
+    unstable_rethrow(error);
     console.error("Erro ao processar mensagem do chat:", error);
     return NextResponse.json(
       {

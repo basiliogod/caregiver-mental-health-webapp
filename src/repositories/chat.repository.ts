@@ -79,7 +79,9 @@ export class ChatRepository {
         mensagens: {
           orderBy: { dataHoraMensagem: "asc" },
         },
-        pessoaCuidada: true,
+        pessoaCuidada: {
+          include: { problemasFisicos: true },
+        },
       },
     });
   }
@@ -122,7 +124,9 @@ export class ChatRepository {
         mensagens: {
           orderBy: { dataHoraMensagem: "asc" },
         },
-        pessoaCuidada: true,
+        pessoaCuidada: {
+          include: { problemasFisicos: true },
+        },
       },
     });
   }
