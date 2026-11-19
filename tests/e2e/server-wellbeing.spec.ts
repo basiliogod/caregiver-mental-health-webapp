@@ -132,6 +132,7 @@ test("registo em três passos, navegação e eliminação por Server Action", as
     name: "Continuar",
     exact: true
   }).click();
+  await page.getByRole("button", { name: "Ver todos os contextos" }).click();
   await page.getByLabel("Cansaço", {
     exact: true
   }).check();

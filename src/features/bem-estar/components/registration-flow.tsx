@@ -8,11 +8,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { CATALOG } from "@/lib/bem-estar/catalog";
+import { OTHER_CONTEXTS, type OtherContextDescriptions } from "@/lib/bem-estar/catalog";
 import { createEntryAction } from "../actions";
 import type { ContextId, EntryView, MoodScore, StressScore } from "../types";
 import { ContextSelector, MoodSelector, StressSelector } from "./selectors";
 import { MoodEntryDetails } from "./mood-entry";
 import { ChevronLeft, CircleCheck } from "lucide-react";
+import { suggestedContextGroup, visibleContexts } from "../context-suggestions";
 export function RegistrationFlow({ catalog }: { catalog: Pick<typeof CATALOG, "moods" | "stress" | "contexts"> }) {
   const [, startTransition] = useTransition();
   const [step, setStep] = useState(1),
@@ -24,6 +26,12 @@ export function RegistrationFlow({ catalog }: { catalog: Pick<typeof CATALOG, "m
     [error, setError] = useState<string | null>(null),
     [saved, setSaved] = useState<EntryView | null>(null);
   const heading = useRef<HTMLDivElement>(null);
+  const [showAllContexts, setShowAllContexts] = useState(false);
+  const [otherDescriptions, setOtherDescriptions] = useState<OtherContextDescriptions>({
+    outroContextoPositivo: "",
+    outroContextoNegativo: "",
+  });
+  const suggestedGroup = suggestedContextGroup(mood, stress);
   useEffect(() => {
     heading.current?.focus();
   }, [step, saved, error]);
@@ -36,6 +44,9 @@ export function RegistrationFlow({ catalog }: { catalog: Pick<typeof CATALOG, "m
       nivel: catalog.moods.find(option => option.value === mood)!.nivel,
       nivelStress: stress,
       tagsContexto: contexts,
+      ...Object.fromEntries(OTHER_CONTEXTS.map(other => [
+        other.field, contexts.includes(other.id) ? otherDescriptions[other.field] : null,
+      ])),
       notasOpcionais: note,
     });
     if (result.ok) {
@@ -172,12 +183,28 @@ export function RegistrationFlow({ catalog }: { catalog: Pick<typeof CATALOG, "m
             )}
             {step === 3 && (
               <>
-                <ContextSelector
-                  options={catalog.contexts}
-                  value={contexts}
-                  onChange={setContexts}
-                  disabled={pending}
-                />
+                <div id="registration-contexts">
+                  <ContextSelector
+                    options={visibleContexts(catalog.contexts, suggestedGroup, showAllContexts, contexts)}
+                    value={contexts}
+                    onChange={setContexts}
+                    disabled={pending}
+                    otherDescriptions={otherDescriptions}
+                    onOtherDescriptionChange={(field, value) => setOtherDescriptions(previous => ({ ...previous, [field]: value }))}
+                  />
+                </div>
+                {suggestedGroup !== null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    aria-expanded={showAllContexts}
+                    aria-controls="registration-contexts"
+                    onClick={() => setShowAllContexts(value => !value)}
+                  >
+                    {showAllContexts ? "Ver sugestões" : "Ver todos os contextos"}
+                  </Button>
+                )}
                 <Panel>
                   <label htmlFor="note">
                     <h2>Se quiseres, acrescenta uma nota</h2>
