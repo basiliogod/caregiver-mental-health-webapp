@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { UserRepository } from "@/repositories/user.repository";
 import { getCurrentSession, clearSessionCookie } from "@/lib/auth";
+import { revalidatePath } from "next/cache";
+import { invalidateWellbeingCache } from "@/lib/bem-estar/cache-invalidation";
 
 export async function DELETE() {
   try {
@@ -25,6 +27,8 @@ export async function DELETE() {
 
     // Eliminar conta e dados associados
     await UserRepository.deleteById(session.userId);
+    invalidateWellbeingCache(session.userId, "all");
+    revalidatePath("/bem-estar", "layout");
 
     // Limpar cookie da sessão
     await clearSessionCookie();

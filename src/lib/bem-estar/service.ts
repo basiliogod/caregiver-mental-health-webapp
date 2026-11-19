@@ -6,7 +6,10 @@ import { getCuidador } from "@/lib/api-caregiver";
 import { prisma } from "@/lib/prisma";
 import { MoodRepository } from "@/repositories/mood.repository";
 import { filterEntries, periodRange } from "@/features/bem-estar/selectors";
-import { CATALOG, DEFAULT_PREFERENCES, LIMITS } from "./catalog";
+import { CATALOG, LIMITS } from "./catalog";
+import { caregiverHasRecords, caregiverPreferences, periodRecords } from "./cached-reads";
+import { canCacheRange } from "./cache-policy";
+import { invalidateWellbeingCache } from "./cache-invalidation";
 import { dbRange, evolutionRange, invalid, navigation, parseCreate, parseFilters, parsePreferences, presentEntry, resolveSelection, statistics, WellbeingError } from "./domain";
 import type { Period, PeriodPreferences } from "@/features/bem-estar/types";
 const caregiver = cache(async () => {
@@ -16,13 +19,8 @@ const caregiver = cache(async () => {
 });
 // React cache is scoped to the current server render. Authenticate before
 // calling these helpers; the caregiver ID keeps their arguments explicit.
-const preferencesForCaregiver = cache(async (cuidadorId: string): Promise<PeriodPreferences> => {
-  const row = await prisma.preferenciasBemEstar.findUnique({ where: { cuidadorId } });
-  return row ? parsePreferences(row.periodos) : [...DEFAULT_PREFERENCES] as PeriodPreferences;
-});
-const hasRecordsForCaregiver = cache(async (cuidadorId: string) =>
-  (await prisma.registoHumor.count({ where: { cuidadorId } })) > 0,
-);
+const preferencesForCaregiver = cache(caregiverPreferences);
+const hasRecordsForCaregiver = cache(caregiverHasRecords);
 async function own(id: string, userId: string) {
   if (typeof id !== "string" || !id.trim()) invalid("Identificador de registo inválido.");
   const row = await MoodRepository.findById(id);
@@ -37,6 +35,7 @@ export async function createRecord(value: unknown) {
     ...data,
     cuidadorId
   });
+  invalidateWellbeingCache(cuidadorId, "records");
   revalidatePath("/bem-estar", "layout");
   return {
     message: "Registo guardado com sucesso.",
@@ -49,8 +48,9 @@ export async function createRecord(value: unknown) {
 export async function listRecords(params: URLSearchParams) {
   const cuidadorId = await caregiver(),
     filters = parseFilters(params);
-  // Date/context/score predicates are applied in SQL; accent-insensitive text and localized dates are matched here once.
-  const rows = await MoodRepository.findHistorico({
+  // Bounded cached reads share the raw interval; apply the same filters and
+  // localized search below. Unbounded/large/bypassed reads retain SQL filters.
+  const rows = canCacheRange(filters.range) ? await periodRecords(cuidadorId, filters.range!) : await MoodRepository.findHistorico({
     cuidadorId,
     ...dbRange(filters.range),
     contexto: filters.context,
@@ -78,7 +78,7 @@ export async function listRecords(params: URLSearchParams) {
       year: "numeric"
     }).format(row.dataHora);
     return normalize([view.note, ...view.contextLabels, view.day, view.dateLabel, longDate].join(" ")).includes(term);
-  });
+  }).sort((a, b) => (filters.order === "asc" ? 1 : -1) * (a.dataHora.getTime() - b.dataHora.getTime()) || a.id.localeCompare(b.id));
   return {
     registos,
     entries: registos
@@ -99,13 +99,16 @@ export async function deleteRecord(id: string) {
       cuidadorId: userId
     }
   });
+  invalidateWellbeingCache(userId, "records");
   revalidatePath("/bem-estar", "layout");
   return {
     message: "Registo eliminado com sucesso."
   };
 }
 export async function deleteAllRecords() {
-  await MoodRepository.deleteAllByCuidador(await caregiver());
+  const userId = await caregiver();
+  await MoodRepository.deleteAllByCuidador(userId);
+  invalidateWellbeingCache(userId, "records");
   revalidatePath("/bem-estar", "layout");
   return {
     message: "Todo o histórico de registos emocionais foi eliminado."
@@ -129,6 +132,7 @@ export async function savePreferences(value: unknown) {
       periodos
     }
   });
+  invalidateWellbeingCache(cuidadorId, "preferences");
   revalidatePath("/bem-estar", "layout");
   return periodos;
 }
@@ -139,7 +143,7 @@ export async function evolution(params: URLSearchParams) {
     selection,
     range
   } = evolutionRange(params);
-  const rows = await MoodRepository.findByDateRange(userId, dbRange(range).from!, dbRange(range).to!);
+  const rows = await periodRecords(userId, range);
   return {
     periodo,
     dataInicio: dbRange(range).from!.toISOString(),

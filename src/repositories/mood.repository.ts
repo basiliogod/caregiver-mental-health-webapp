@@ -96,7 +96,7 @@ export class MoodRepository {
   static findByDateRange(cuidadorId: string, dataInicio: Date, dataFim: Date) {
     return prisma.registoHumor.findMany({
       where: { cuidadorId, dataHora: { gte: dataInicio, lte: dataFim } },
-      orderBy: { dataHora: "asc" },
+      orderBy: [{ dataHora: "asc" }, { id: "asc" }],
     });
   }
 
