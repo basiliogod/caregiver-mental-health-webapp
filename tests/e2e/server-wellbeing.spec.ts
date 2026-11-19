@@ -116,6 +116,8 @@ test("registo em três passos, navegação e eliminação por Server Action", as
   page
 }) => {
   expect(account.id).toBeTruthy();
+  // Warm the empty result before creating through the form/Server Action.
+  expect((await page.request.get("/bem-estar/evolucao")).status()).toBe(200);
   await page.goto("/bem-estar/registar");
   await page.getByLabel("Bem", {
     exact: true
