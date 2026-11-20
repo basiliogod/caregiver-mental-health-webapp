@@ -89,6 +89,7 @@ export async function POST(request: Request, context: RouteContext) {
       historico: conversa.mensagens,
       dependente: conversa.pessoaCuidada,
       emCrise,
+      exercicios: conversa.exercicios,
     });
 
     // Persistir resposta do assistente

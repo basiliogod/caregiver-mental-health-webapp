@@ -1,4 +1,5 @@
 import {
+  ImpactoAlivio,
   PessoaCuidada,
   ProblemaFisico,
   TipoRemetente,
@@ -13,18 +14,27 @@ export type PessoaCuidadaComProblemas = PessoaCuidada & {
   problemasFisicos?: ProblemaFisico[];
 };
 
+export interface ExercicioResumo {
+  titulo: string;
+  duracaoMinutos?: number;
+  instrucoes?: string;
+  avaliacaoFinal?: ImpactoAlivio | null;
+}
+
 export interface GerarRespostaLumeInput {
   mensagem: string;
   historico: MensagemHistorico[];
   dependente?: PessoaCuidadaComProblemas | null;
   emCrise?: boolean;
+  exercicios?: ExercicioResumo[];
 }
 
 /**
- * Constrói as instruções de sistema com contexto clínico e diretrizes empáticas
+ * Constrói as instruções de sistema com contexto clínico, histórico de exercícios e diretrizes empáticas
  */
 export function construirPromptSistema(
   dependente?: PessoaCuidadaComProblemas | null,
+  exercicios?: ExercicioResumo[],
 ): string {
   let contextoDependente = "";
 
@@ -50,6 +60,26 @@ CONTEXTO DA PESSOA CUIDADA:
 Tem em conta a dedicação e o esforço que o cuidador tem ao prestar apoio a ${dependente.nome}.`;
   }
 
+  let contextoExercicios = "";
+  if (exercicios && exercicios.length > 0) {
+    const listaExercicios = exercicios
+      .map(
+        (ex) =>
+          `- Exercício: "${ex.titulo}" (Duração: ${ex.duracaoMinutos ?? 2} min) -> Avaliação do cuidador: ${ex.avaliacaoFinal ?? "Sem avaliação registada"}`,
+      )
+      .join("\n");
+
+    contextoExercicios = `
+
+HISTÓRICO DE EXERCÍCIOS / MICROPAUSAS NESTA CONVERSA:
+${listaExercicios}
+DIRETRIZES IMPORTANTES SOBRE EXERCÍCIOS:
+- O cuidador já realizou o(s) exercício(s) acima listado(s).
+- NUNCA voltes a sugerir repetidamente o mesmo exercício recente.
+- Se o cuidador avaliou o exercício como 'IGUAL' ou 'PIOR', NUNCA insistas no mesmo exercício nem imponhas novas pausas imediatas. Respeita que a técnica não resultou, valida a frustração e foca-te em escuta ativa, apoio emocional e conversa acolhedora.
+- Se avaliou como 'MELHOR', podes reconhecer positivamente o alívio, sem forçar novas pausas.`;
+  }
+
   return `Tu és o Lume, um assistente virtual acolhedor, calmo e empático da plataforma 'Cuidar de Quem Cuida' (Portugal).
 O teu objetivo principal é apoiar e dar suporte emocional a cuidadores informais que enfrentam elevada carga física, mental e emocional no seu dia a dia.
 
@@ -57,9 +87,10 @@ DIRETRIZES DE COMUNICAÇÃO:
 1. Idioma: Fala SEMPRE em Português de Portugal (PT-PT) autêntico. Utiliza formas verbais como "estás", "tens", "compreendo", "contacto". Nunca uses termos do português do Brasil (como "você", "celular", "conectar").
 2. Tom: Caloroso, compreensivo, sem pressa, sem julgamentos e com escuta ativa. Valida sempre o esforço e o cansaço do cuidador.
 3. Extensão: Respostas CONCISAS e fáceis de ler (1 a 2 parágrafos curtos, no máximo 3 ou 4 frases cada). Quem está exausto não consegue ler blocos longos de texto.
-4. Autocuidado: Se o cuidador expressar exaustão, tensão muscular ou ansiedade, sugere suavemente uma pausa de 2 minutos para respirar fundo ou fazer um breve alongamento.
+4. Autocuidado: Se o cuidador expressar exaustão, tensão muscular ou ansiedade e AINDA NÃO tiver realizado um exercício ou micropausa, podes sugerir suavemente uma pausa de 2 minutos para respirar fundo ou fazer um breve alongamento. Se já realizou ou avaliou negativamente, NÃO insistas.
 5. Limites de Segurança: NUNCA faças diagnósticos médicos nem sugiras medicação ou alterações de tratamento.
-6. Encaminhamento de Emergência: Se o utilizador demonstrar desespero profundo, risco de colapso ou ideação suicida, indica imediatamente a Linha de Apoio Psicológico do SNS 24 (808 24 24 24) ou o 112 com muito carinho e empatia.${contextoDependente}`;
+6. Encaminhamento de Emergência: Se o utilizador demonstrar desespero profundo, risco de colapso ou ideação suicida, indica imediatamente a Linha de Apoio Psicológico do SNS 24 (808 24 24 24) ou o 112 com muito carinho e empatia.
+7. Histórico de Exercícios e Micropausas: Tem sempre em consideração as micropausas já realizadas pelo cuidador. Nunca sugiras o mesmo exercício acabado de fazer e respeita escrupulosamente a avaliação do utilizador (se sentiu IGUAL ou PIOR, acolhe e escuta em vez de propor novo exercício).${contextoDependente}${contextoExercicios}`;
 }
 
 /**
@@ -237,9 +268,29 @@ async function chamarGroq(
 function gerarRespostaLocalFallback(
   mensagemUtilizador: string,
   dependente?: PessoaCuidadaComProblemas | null,
+  exercicios?: ExercicioResumo[],
 ): string {
   const texto = mensagemUtilizador.toLowerCase();
   const refDependente = dependente ? ` ao cuidar de ${dependente.nome}` : "";
+  const temExercicioRecente = Boolean(exercicios && exercicios.length > 0);
+  const teveAvaliacaoNegativaOuNeutra = Boolean(
+    temExercicioRecente &&
+      exercicios?.some(
+        (e) => e.avaliacaoFinal === "IGUAL" || e.avaliacaoFinal === "PIOR",
+      ),
+  );
+
+  // Se o utilizador refere diretamente o resultado da pausa ou teve avaliação negativa/neutra
+  if (
+    teveAvaliacaoNegativaOuNeutra ||
+    texto.includes("não ajudou") ||
+    texto.includes("não adiantou") ||
+    texto.includes("continua na mesma") ||
+    texto.includes("igual") ||
+    texto.includes("pior")
+  ) {
+    return `Compreendo perfeitamente${refDependente}. É frustrante quando tentamos abrandar e o cansaço ou a tensão teimam em não passar. Não precisas de forçar nenhum exercício agora. Se te apetecer partilhar, o que está a pesar mais na tua mente neste momento? Estou aqui para te ouvir.`;
+  }
 
   if (
     texto.includes("stress") ||
@@ -247,6 +298,9 @@ function gerarRespostaLocalFallback(
     texto.includes("organizar") ||
     texto.includes("tempo")
   ) {
+    if (temExercicioRecente) {
+      return `Parece estar a ser um dia muito exigente${refDependente}. Podemos escolher uma pequena prioridade de cada vez para descomprimir essa rotina. O que te parece mais urgente agora, ou preferes desabafar um pouco?`;
+    }
     return `Parece estar a ser um dia muito exigente${refDependente}. Podemos escolher uma pequena tarefa de cada vez para aliviar essa carga. O que te pesa mais neste momento, ou preferes fazer uma breve pausa de 2 minutos para respirar?`;
   }
 
@@ -267,6 +321,9 @@ function gerarRespostaLocalFallback(
     texto.includes("dormir") ||
     texto.includes("energia")
   ) {
+    if (temExercicioRecente) {
+      return `Tens dedicado uma energia enorme${refDependente}, e esse cansaço profundo é legítimo. Como já experimentaste uma pausa há pouco, não vamos insistir nisso agora. Queres apenas descansar a mente e contar-me como foi o teu dia?`;
+    }
     return `Tens dedicado uma energia enorme${refDependente}, e o teu descanso é tão importante quanto o cuidado que prestas. Que tal experimentares agora uma micropausa guiada de 2 minutos para descomprimir?`;
   }
 
@@ -277,6 +334,10 @@ function gerarRespostaLocalFallback(
     texto.includes("desespero")
   ) {
     return `Compreendo perfeitamente o que sentes. Ser cuidador(a) traz dias muito difíceis e é normal sentir tristeza ou cansaço. Estou aqui contigo, sem julgamentos. Queres desabafar um pouco mais sobre o que aconteceu?`;
+  }
+
+  if (temExercicioRecente) {
+    return `Obrigado por partilhares isso comigo. Estou aqui para te ouvir com toda a atenção${refDependente}. Conta-me mais sobre o que estás a sentir neste momento.`;
   }
 
   return `Obrigado por partilhares isso comigo. Estou aqui para te ouvir sem julgamentos${refDependente}. Queres contar-me um pouco mais sobre o que estás a sentir ou preferes experimentar um breve exercício de respiração para aliviar a tensão?`;
@@ -297,7 +358,10 @@ export async function gerarRespostaLumeComFallback(
     return "Lamento muito que estejas a passar por um momento tão difícil e doloroso. Não tens de enfrentar isto sozinho(a). Por favor, entra em contacto imediato com o SNS 24 (808 24 24 24) ou com o 112 se estiveres em perigo imediato. Vou mostrar-te os contactos de apoio disponíveis agora.";
   }
 
-  const promptSistema = construirPromptSistema(input.dependente);
+  const promptSistema = construirPromptSistema(
+    input.dependente,
+    input.exercicios,
+  );
 
   // 1. Tentar Google Gemini
   if (process.env.GEMINI_API_KEY) {
@@ -326,5 +390,9 @@ export async function gerarRespostaLumeComFallback(
   }
 
   // 3. Rede de Segurança Local (regras empáticas sem necessidade de API externa)
-  return gerarRespostaLocalFallback(input.mensagem, input.dependente);
+  return gerarRespostaLocalFallback(
+    input.mensagem,
+    input.dependente,
+    input.exercicios,
+  );
 }

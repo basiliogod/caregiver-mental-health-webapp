@@ -2,7 +2,7 @@ import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
-import { ImpactoAlivio } from "@/generated/prisma/client";
+import { ImpactoAlivio, Mensagem, TipoRemetente } from "@/generated/prisma/client";
 
 const VALID_IMPACTOS = Object.values(ImpactoAlivio);
 
@@ -92,12 +92,27 @@ export async function POST(request: Request) {
     });
 
     const adaptacao = RESPOSTAS_ADAPTADAS[impacto];
+    const idConversaFinal = conversaId ?? registoExercicio.conversaId;
+
+    // Registar a mensagem adaptada do Lume no histórico da conversa
+    let mensagemAssistente: Mensagem | null = null;
+    if (idConversaFinal) {
+      mensagemAssistente = await ChatRepository.addMensagem({
+        conversaId: idConversaFinal,
+        conteudo: adaptacao.mensagemLume,
+        remetente: TipoRemetente.ASSISTENTE,
+        acionaEncaminhamento: adaptacao.sugerirApoioProfissional,
+      });
+    }
 
     return NextResponse.json(
       {
         message: "Avaliação da micropausa registada com sucesso.",
         exercicio: registoExercicio,
         adaptacao,
+        mensagem: mensagemAssistente,
+        mensagemAssistente,
+        conversaId: idConversaFinal,
       },
       { status: 201 },
     );

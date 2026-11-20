@@ -82,6 +82,7 @@ export class ChatRepository {
         pessoaCuidada: {
           include: { problemasFisicos: true },
         },
+        exercicios: true,
       },
     });
   }
