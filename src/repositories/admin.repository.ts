@@ -19,6 +19,27 @@ export function ofuscarEmail(email: string): string {
 
 export class AdminRepository {
   /**
+   * Cria um alerta PENDENTE quando o Lume encaminha um cuidador em crise.
+   * O motivo é fixo: nunca inclui conteúdo do chat, classificação ou tipo ("zero acesso ao chat").
+   * Não duplica se o cuidador já tem um alerta por resolver.
+   */
+  static async criarAlertaCriseLume(cuidadorId: string): Promise<void> {
+    const aberto = await prisma.alertaRiscoCuidador.findFirst({
+      where: { cuidadorId, estado: { not: EstadoAcompanhamento.RESOLVIDO } },
+      select: { id: true },
+    });
+    if (aberto) return;
+
+    await prisma.alertaRiscoCuidador.create({
+      data: {
+        cuidadorId,
+        motivoAlerta: `Encaminhamento de crise no Lume em ${new Date().toLocaleDateString("pt-PT")}`,
+        estado: EstadoAcompanhamento.PENDENTE,
+      },
+    });
+  }
+
+  /**
    * Executa o algoritmo de triagem sobre os registos de humor recentes dos cuidadores
    * e cria automaticamente alertas para quem apresenta sobrecarga severa
    */
