@@ -86,6 +86,26 @@ describe("gerarRespostaLocal: sugestão de micropausa", () => {
     }
   });
 
+  it("uma recusa guardada em memória impede a sugestão", () => {
+    for (const categoria of ["RECUSA", "ESTRATEGIA_NAO_UTIL"]) {
+      const r = resp("Estou cansado", {
+        memorias: [{ categoria, texto: 'Micropausa "Respiração": fez sentir pior' }],
+      });
+      expect(r).not.toMatch(SUGERE_PAUSA);
+    }
+  });
+
+  it("memórias sem recusa de exercícios não impedem a sugestão", () => {
+    expect(
+      resp("Estou cansado", {
+        memorias: [
+          { categoria: "PREFERENCIA", texto: "Prefere respostas curtas" },
+          { categoria: "ESTRATEGIA_UTIL", texto: 'Micropausa "Alongar": ajudou' },
+        ],
+      }),
+    ).toMatch(SUGERE_PAUSA);
+  });
+
   it("micropausa já feita impede nova sugestão", () => {
     const r = resp("Estou cansado", { exercicios: [{ avaliacaoFinal: "MELHOR" }] });
     expect(r).not.toMatch(SUGERE_PAUSA);

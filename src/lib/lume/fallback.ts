@@ -10,7 +10,12 @@ export interface EntradaFallback {
   exercicios?: Array<{ avaliacaoFinal?: string | null }>;
   /** Só usado em texto local; nunca sai do servidor. */
   nomePessoa?: string | null;
+  /** Memória do cuidador (já vazia se desativada). */
+  memorias?: Array<{ categoria: string; texto: string }>;
 }
+
+// Uma recusa guardada em memória sobre exercícios conta como recusa persistente.
+const TEMA_EXERCICIO = /\b(exercicios?|pausas?|micropausas?|respirac\w*|respirar|alongamentos?)\b/;
 
 const RECUSA_EXERCICIOS = [
   /\bnao (quero|preciso de|me apetece) (fazer )?(mais )?(exercicios?|pausas?|micropausas?|respirar|respiracao|alongamentos?)\b/,
@@ -113,7 +118,12 @@ export function gerarRespostaLocal(entrada: EntradaFallback): string {
   const recusouAntes = entrada.historico.some(
     (m) => m.remetente === "UTILIZADOR" && algum(RECUSA_EXERCICIOS, normalizar(m.conteudo)),
   );
-  const recusa = recusouAntes || algum(RECUSA_EXERCICIOS, t);
+  const recusouEmMemoria = (entrada.memorias ?? []).some(
+    (m) =>
+      (m.categoria === "RECUSA" || m.categoria === "ESTRATEGIA_NAO_UTIL") &&
+      TEMA_EXERCICIO.test(normalizar(m.texto)),
+  );
+  const recusa = recusouAntes || recusouEmMemoria || algum(RECUSA_EXERCICIOS, t);
   const pausaSemResultado = (entrada.exercicios ?? []).some(
     (e) => e.avaliacaoFinal === "IGUAL" || e.avaliacaoFinal === "PIOR",
   );
