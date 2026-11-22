@@ -14,8 +14,17 @@ interface Mensagem {
 interface Conversa {
   id: string;
   ativa: boolean;
+  pessoaCuidada?: { id: string; nome: string } | null;
   mensagens: Mensagem[];
 }
+
+interface PessoaOpcao {
+  id: string;
+  nome: string;
+}
+
+// "" = ainda sem escolha; SEM_PESSOA = «Sem pessoa específica»; caso contrário, o id da pessoa.
+const SEM_PESSOA = "nenhuma";
 
 interface RespostaErro {
   error?: string;
@@ -46,6 +55,35 @@ export function LumeChat() {
   const [aCarregar, setACarregar] = useState(false);
   const [erro, setErro] = useState("");
   const [mostrarApoio, setMostrarApoio] = useState(false);
+  const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
+  const [escolha, setEscolha] = useState("");
+
+  // Pessoas cuidadas do cuidador: 0 → sem seletor; 1 → pré-selecionada; várias → escolha explícita.
+  useEffect(() => {
+    let cancelado = false;
+
+    async function carregarPessoas() {
+      try {
+        const response = await fetch("/api/dependentes", { cache: "no-store" });
+        const dados = await lerResposta<{ dependentes: PessoaOpcao[] }>(response);
+        if (cancelado) return;
+        const lista = dados.dependentes.map(({ id, nome }) => ({ id, nome }));
+        setPessoas(lista);
+        setEscolha(
+          lista.length === 0 ? SEM_PESSOA : lista.length === 1 ? lista[0].id : "",
+        );
+      } catch {
+        // Sem lista, o chat continua a funcionar como conversa sem associação.
+        if (!cancelado) setEscolha(SEM_PESSOA);
+      }
+    }
+
+    void carregarPessoas();
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
 
   useEffect(() => {
@@ -99,7 +137,7 @@ export function LumeChat() {
 
 
   async function iniciarConversa(textoInicial?: string) {
-    if (aCarregar) {
+    if (aCarregar || escolha === "") {
       return;
     }
 
@@ -112,7 +150,9 @@ export function LumeChat() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify(
+          escolha === SEM_PESSOA ? {} : { pessoaCuidadaId: escolha },
+        ),
       });
 
       const dados = await lerResposta<{
@@ -246,6 +286,37 @@ export function LumeChat() {
             livre com o Lume.
           </p>
 
+          {pessoas.length > 0 && (
+            <div className="space-y-2">
+              <label
+                htmlFor="lume-pessoa"
+                className="block text-sm font-medium"
+              >
+                Sobre quem queres falar?
+              </label>
+              <select
+                id="lume-pessoa"
+                value={escolha}
+                disabled={aCarregar}
+                onChange={(e) => setEscolha(e.target.value)}
+                className="w-full rounded-xl border border-border
+                           bg-background p-3 text-sm"
+              >
+                {pessoas.length > 1 && (
+                  <option value="" disabled>
+                    Escolhe uma opção
+                  </option>
+                )}
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+                <option value={SEM_PESSOA}>Sem pessoa específica</option>
+              </select>
+            </div>
+          )}
+
           <div className="space-y-3">
             {[
               "Estou a sentir stress",
@@ -255,7 +326,7 @@ export function LumeChat() {
               <button
                 key={texto}
                 type="button"
-                disabled={aCarregar}
+                disabled={aCarregar || escolha === ""}
                 onClick={() => iniciarConversa(texto)}
                 className="w-full rounded-xl border
                            border-border p-4 text-left
@@ -269,7 +340,7 @@ export function LumeChat() {
 
           <button
             type="button"
-            disabled={aCarregar}
+            disabled={aCarregar || escolha === ""}
             onClick={() => iniciarConversa()}
             className="w-full rounded-xl bg-primary
                        px-4 py-3 font-medium
@@ -303,6 +374,12 @@ export function LumeChat() {
                 <p className="text-xs text-muted-foreground">
                 O teu espaço de apoio emocional
                 </p>
+
+                {conversa.pessoaCuidada && (
+                <p className="text-xs text-muted-foreground">
+                A falar sobre: {conversa.pessoaCuidada.nome}
+                </p>
+                )}
             </div>
             </div>
 
