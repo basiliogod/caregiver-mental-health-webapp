@@ -95,6 +95,8 @@ model Utilizador {
 
   // Relações do Cuidador
   preferenciasBemEstar PreferenciasBemEstar?
+  preferenciasMemoria  PreferenciasMemoria?
+  memoriasLume         MemoriaLume[]
   registosHumor        RegistoHumor[]
   conversas            Conversa[]
   configuracoesLembrete ConfiguracaoLembrete[]
@@ -137,6 +139,7 @@ model PessoaCuidada {
 
   conversasContexto Conversa[]
   problemasFisicos  ProblemaFisico[]
+  memoriasLume      MemoriaLume[]
 
   @@map("pessoas_cuidadas")
 }
@@ -183,6 +186,7 @@ model Conversa {
 
   mensagens  Mensagem[]
   exercicios ExercicioAlivio[]
+  memoriasLume MemoriaLume[]
 
   @@map("conversas")
 }
@@ -200,7 +204,60 @@ model Mensagem {
   recursoEncaminhadoId String?
   recursoEncaminhado   RecursoApoio? @relation(fields: [recursoEncaminhadoId], references: [id], onDelete: SetNull)
 
+  memoriasLume MemoriaLume[]
+
   @@map("mensagens")
+}
+
+enum CategoriaMemoria {
+  PREFERENCIA
+  RECUSA
+  ESTRATEGIA_UTIL
+  ESTRATEGIA_NAO_UTIL
+  FACTO_PRATICO
+}
+
+enum OrigemMemoria {
+  EXTRAIDA
+  EDITADA
+}
+
+// Adesão do cuidador à memória do Lume (desativada por defeito).
+model PreferenciasMemoria {
+  cuidadorId       String    @id
+  ativa            Boolean   @default(false)
+  versaoInformacao Int       @default(1)
+  ativadaEm        DateTime?
+
+  cuidador Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  @@map("preferencias_memoria")
+}
+
+// Facto explícito guardado a pedido do cuidador; expira 90 dias após criação ou edição.
+model MemoriaLume {
+  id           String           @id @default(uuid())
+  categoria    CategoriaMemoria
+  texto        String
+  origem       OrigemMemoria    @default(EXTRAIDA)
+  criadoEm     DateTime         @default(now())
+  atualizadoEm DateTime         @updatedAt
+  expiraEm     DateTime
+
+  cuidadorId String
+  cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
+
+  pessoaCuidadaId String?
+  pessoaCuidada   PessoaCuidada? @relation(fields: [pessoaCuidadaId], references: [id], onDelete: Cascade)
+
+  conversaOrigemId String?
+  conversaOrigem   Conversa? @relation(fields: [conversaOrigemId], references: [id], onDelete: Cascade)
+
+  mensagemOrigemId String?
+  mensagemOrigem   Mensagem? @relation(fields: [mensagemOrigemId], references: [id], onDelete: Cascade)
+
+  @@index([cuidadorId])
+  @@map("memorias_lume")
 }
 
 model RecursoApoio {
