@@ -4,7 +4,8 @@ import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
 import { TipoRemetente } from "@/generated/prisma/client";
 import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
-import { detetarRiscoCrise } from "@/lib/lume/risco";
+import { avaliarRegras } from "@/lib/lume/risco";
+import { AdminRepository } from "@/repositories/admin.repository";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -52,45 +53,46 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    // Crise detetada nesta mensagem (gera o texto de protocolo)
-    const emCrise = detetarRiscoCrise(conteudo);
-    // Depois de um encaminhamento, a conversa mantém o apoio visível nas mensagens seguintes,
-    // mas a resposta volta a ser conversacional (não repete o texto de protocolo).
-    const mantemEncaminhamento = emCrise || conversa.contemAlertaCrise;
+    // Gerar primeiro: a decisão de risco (regras + modelo) marca ambas as mensagens,
+    // e uma falha na geração não deixa a mensagem do utilizador sem resposta.
+    const resultado = await gerarRespostaLumeComFallback({
+      mensagem: conteudo,
+      historico: conversa.mensagens,
+      dependente: conversa.pessoaCuidada,
+      regra: avaliarRegras(conteudo),
+      criseAnterior: conversa.contemAlertaCrise,
+      exercicios: conversa.exercicios,
+    });
 
-    // Persistir mensagem do utilizador
     const mensagemUtilizador = await ChatRepository.addMensagem(
       {
         conversaId: id,
         conteudo,
         remetente: TipoRemetente.UTILIZADOR,
-        acionaEncaminhamento: mantemEncaminhamento,
+        acionaEncaminhamento: resultado.acionaEncaminhamento,
       },
-      emCrise,
+      resultado.marcarConversa,
     );
 
-    // Gerar resposta empática via Gemini / Groq com fallback em cascata
-    const textoResposta = await gerarRespostaLumeComFallback({
-      mensagem: conteudo,
-      historico: conversa.mensagens,
-      dependente: conversa.pessoaCuidada,
-      emCrise,
-      exercicios: conversa.exercicios,
-    });
-
-    // Persistir resposta do assistente
     const mensagemAssistente = await ChatRepository.addMensagem({
       conversaId: id,
-      conteudo: textoResposta,
+      conteudo: resultado.texto,
       remetente: TipoRemetente.ASSISTENTE,
-      acionaEncaminhamento: mantemEncaminhamento,
+      acionaEncaminhamento: resultado.acionaEncaminhamento,
     });
+
+    // Alerta à equipa sem conteúdo do chat; uma falha não bloqueia a resposta ao cuidador.
+    if (resultado.criarAlerta) {
+      await AdminRepository.criarAlertaCriseLume(session.userId).catch((err) =>
+        console.error("Erro ao criar alerta de crise do Lume:", err),
+      );
+    }
 
     return NextResponse.json(
       {
         mensagemUtilizador,
         mensagemAssistente,
-        acionaEncaminhamento: mantemEncaminhamento,
+        acionaEncaminhamento: resultado.acionaEncaminhamento,
       },
       { status: 201 },
     );
