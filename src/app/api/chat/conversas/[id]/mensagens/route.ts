@@ -6,6 +6,7 @@ import { TipoRemetente } from "@/generated/prisma/client";
 import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
 import { avaliarRegras } from "@/lib/lume/risco";
 import { AdminRepository } from "@/repositories/admin.repository";
+import { MemoriaRepository } from "@/repositories/memoria.repository";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -53,9 +54,29 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    // Memória (só com adesão). Uma falha ao ler nunca impede a conversa.
+    let memoria: { ativa: boolean; itens: Array<{ categoria: string; texto: string }> } =
+      { ativa: false, itens: [] };
+    try {
+      const prefs = await MemoriaRepository.obterPreferencias(cuidador.id);
+      if (prefs.ativa) {
+        const itens = await MemoriaRepository.listarParaContexto(
+          cuidador.id,
+          conversa.pessoaCuidadaId,
+        );
+        memoria = {
+          ativa: true,
+          itens: itens.map((m) => ({ categoria: m.categoria, texto: m.texto })),
+        };
+      }
+    } catch (err) {
+      console.error("Erro ao carregar a memória do Lume:", err);
+    }
+
     // Gerar primeiro: a decisão de risco (regras + modelo) marca ambas as mensagens,
     // e uma falha na geração não deixa a mensagem do utilizador sem resposta.
     const resultado = await gerarRespostaLumeComFallback({
+      memoria,
       mensagem: conteudo,
       historico: conversa.mensagens,
       dependente: conversa.pessoaCuidada,
@@ -84,6 +105,19 @@ export async function POST(request: Request, context: RouteContext) {
       remetente: TipoRemetente.ASSISTENTE,
       acionaEncaminhamento: resultado.acionaEncaminhamento,
     });
+
+    // Factos explícitos já validados; uma falha de memória não bloqueia a resposta.
+    if (resultado.memoriasPropostas.length > 0) {
+      await MemoriaRepository.criarExtraidas(
+        cuidador.id,
+        resultado.memoriasPropostas,
+        {
+          pessoaCuidadaId: conversa.pessoaCuidadaId,
+          conversaOrigemId: id,
+          mensagemOrigemId: mensagemUtilizador.id,
+        },
+      ).catch((err) => console.error("Erro ao guardar memória do Lume:", err));
+    }
 
     // Alerta à equipa sem conteúdo do chat; uma falha não bloqueia a resposta ao cuidador.
     if (resultado.criarAlerta) {
