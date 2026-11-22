@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useSearchParams } from "next/navigation";
+import { separarExercicio } from "@/lib/lume/exercicios";
+import { ExercicioCartao } from "./exercicio/exercicio-cartao";
 
 interface Mensagem {
   id: string;
@@ -246,6 +248,20 @@ export function LumeChat() {
     }
   }
 
+  // Acrescenta a resposta que a avaliação de um exercício deixou na conversa (sem duplicar).
+  function adicionarMensagem(candidata: unknown) {
+    const m = candidata as Partial<Mensagem> | null;
+    if (!m || typeof m.id !== "string" || typeof m.conteudo !== "string") {
+      return;
+    }
+
+    setConversa((anterior) =>
+      anterior && !anterior.mensagens.some((x) => x.id === m.id)
+        ? { ...anterior, mensagens: [...anterior.mensagens, m as Mensagem] }
+        : anterior,
+    );
+  }
+
   async function terminarConversa() {
     if (!conversa || aCarregar) {
       return;
@@ -421,6 +437,10 @@ export function LumeChat() {
             {conversa.mensagens.map((item) => {
               const utilizador =
                 item.remetente === "UTILIZADOR";
+              // Se a resposta do Lume traz um exercício da biblioteca, mostra-o como cartão.
+              const { texto, exercicio } = utilizador
+                ? { texto: item.conteudo, exercicio: null }
+                : separarExercicio(item.conteudo);
 
               return (
                 <div
@@ -443,8 +463,16 @@ export function LumeChat() {
                     </p>
 
                     <p className="whitespace-pre-wrap break-words">
-                      {item.conteudo}
+                      {texto}
                     </p>
+
+                    {exercicio && (
+                      <ExercicioCartao
+                        exercicio={exercicio}
+                        conversaId={conversa.id}
+                        onFeedback={adicionarMensagem}
+                      />
+                    )}
                   </div>
                 </div>
               );
