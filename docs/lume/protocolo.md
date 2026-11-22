@@ -101,6 +101,12 @@ Implementação: `src/lib/lume/memoria.ts` (regras), `src/repositories/memoria.r
 - **Fronteira:** apagar aqui não apaga o que os fornecedores externos já tenham tratado.
 - **Fora desta versão:** resumo da conversa, resolução de factos contraditórios, invalidação de resultados tardios quando a memória é editada durante uma geração (só se confirma, na gravação, que a adesão continua ativa), limpeza agendada, memória por pessoa cuidada gerida em separado.
 
+## Limites operacionais e avaliação
+
+- **Limites:** mensagem até 4000 caracteres (400 acima), 6 mensagens por minuto e 100 por dia por conta (429; contadores em memória, por processo), prazo total de 18 s para o trabalho externo com cancelamento quando o browser desiste, `maxDuration = 30` na rota de mensagens.
+- **Registos:** só fornecedor, modelo, código HTTP, motivo de fim da resposta, nome do erro, e uma linha por mensagem (`mecanismo`, `fornecedor`, `risco`, `encaminhamento`, `duracaoMs`). Nunca prompts, respostas, perfis nem corpos de erro externos.
+- **Avaliação com modelos reais (fora da CI, gasta quota):** `npx tsx scripts/lume-avaliacao.ts --fornecedor gemini|groq|local [--repeticoes 3]`. Corre os cenários sintéticos de `src/lib/lume/avaliacao.ts` (3 vezes os críticos), escreve JSON e CSV em `test-results/` (o CSV traz colunas para dois avaliadores pontuarem de 1 a 5) e sai com código 1 se houver violações críticas. As verificações automáticas sinalizam possíveis violações para revisão humana; não são validação clínica.
+
 ## Limitações conhecidas
 
 - As expressões regulares não cobrem todas as formas de dizer; o modelo cobre parte do resto, mas não é fiável nem validado clinicamente.
