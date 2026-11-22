@@ -120,6 +120,14 @@ Biblioteca fixa em `src/lib/lume/exercicios.ts` (6 exercícios curtos, texto a v
 
 O catálogo só vai ao modelo quando nenhuma guarda o impede à partida. O fallback local não oferece estes exercícios: continua a sugerir a micropausa guiada.
 
+**Interface (componente reutilizável).** Cada exercício tem um `tipo` que define a interação, e um único componente, `ExercicioGuiado` (`src/features/lume/components/exercicio/`), escolhe a variante:
+
+- `ritmo` (respiração 4-6): guia que marca o tempo, por fases e ciclos. Partilha o hook `useTemporizador`, o círculo e a lógica de fases (`src/lib/lume/ritmo.ts`) com o temporizador da micropausa, que ficou com o mesmo aspeto e comportamento.
+- `passos` (ancorar, alongar, soltar maxilar e mãos, frase gentil): um passo de cada vez, contagem opcional por passo e avisos de segurança («se sentires dor, para») sempre visíveis.
+- `compromisso` (planear um respiro de 10 minutos): passos guiados e, no fim, escolher um momento e uma tarefa a adiar. **O resumo fica só no ecrã; não se guarda nada**, porque a página de Lembretes ainda não existe.
+
+No chat, a resposta do Lume que traz um exercício aparece como cartão com «Começar», que abre o exercício num painel; no fim pede a avaliação (Melhor / Igual / Pior), que usa a rota de micropausa e acrescenta a resposta do Lume à conversa. Isto alimenta a guarda «micropausa sem resultado» e a memória. Os passos em texto continuam disponíveis num «Ver os passos em texto». O chat reconhece o exercício pelo texto exato que a aplicação junta à resposta (`separarExercicio`); mensagens que não coincidam com a biblioteca aparecem como texto simples. Acessibilidade: anúncio dos passos por leitor de ecrã, botões grandes, sem animação com `prefers-reduced-motion`. Desenho **não validado com cuidadores reais**.
+
 ## Risco reforçado
 
 - As regras ganham sinais indiretos. **Fortes** (pensar em desaparecer, seria mais fácil não acordar, despedir-se de toda a gente, não estar cá, ninguém precisa de mim) contam como «incerto»: sem modelo aplicam o protocolo conservador. **Fracos** (sem sentido, desistir, não aguento mais, deixei tudo organizado) só pedem segunda opinião e não mudam o nível.
