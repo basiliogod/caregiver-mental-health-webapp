@@ -69,8 +69,11 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    // Avaliar risco de crise no texto submetido
+    // Crise detetada nesta mensagem (gera o texto de protocolo)
     const emCrise = detetarRiscoCrise(conteudo);
+    // Depois de um encaminhamento, a conversa mantém o apoio visível nas mensagens seguintes,
+    // mas a resposta volta a ser conversacional (não repete o texto de protocolo).
+    const mantemEncaminhamento = emCrise || conversa.contemAlertaCrise;
 
     // Persistir mensagem do utilizador
     const mensagemUtilizador = await ChatRepository.addMensagem(
@@ -78,7 +81,7 @@ export async function POST(request: Request, context: RouteContext) {
         conversaId: id,
         conteudo,
         remetente: TipoRemetente.UTILIZADOR,
-        acionaEncaminhamento: emCrise,
+        acionaEncaminhamento: mantemEncaminhamento,
       },
       emCrise,
     );
@@ -97,14 +100,14 @@ export async function POST(request: Request, context: RouteContext) {
       conversaId: id,
       conteudo: textoResposta,
       remetente: TipoRemetente.ASSISTENTE,
-      acionaEncaminhamento: emCrise,
+      acionaEncaminhamento: mantemEncaminhamento,
     });
 
     return NextResponse.json(
       {
         mensagemUtilizador,
         mensagemAssistente,
-        acionaEncaminhamento: emCrise,
+        acionaEncaminhamento: mantemEncaminhamento,
       },
       { status: 201 },
     );
