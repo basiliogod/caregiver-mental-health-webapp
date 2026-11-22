@@ -1,3 +1,4 @@
+import { gerarRespostaLocal } from "@/lib/lume/fallback";
 import {
   TEXTOS_PROTOCOLO,
   decidirEncaminhamento,
@@ -335,88 +336,6 @@ async function chamarGroq(
 }
 
 /**
- * 3. Rede de segurança local (respostas empáticas baseadas em regras e contexto)
- * Usada caso ambas as APIs externas falhem ou se as chaves não estiverem definidas.
- */
-function gerarRespostaLocalFallback(
-  mensagemUtilizador: string,
-  dependente?: PessoaCuidadaComProblemas | null,
-  exercicios?: ExercicioResumo[],
-): string {
-  const texto = mensagemUtilizador.toLowerCase();
-  const refDependente = dependente ? ` ao cuidar de ${dependente.nome}` : "";
-  const temExercicioRecente = Boolean(exercicios && exercicios.length > 0);
-  const teveAvaliacaoNegativaOuNeutra = Boolean(
-    temExercicioRecente &&
-      exercicios?.some(
-        (e) => e.avaliacaoFinal === "IGUAL" || e.avaliacaoFinal === "PIOR",
-      ),
-  );
-
-  // Se o utilizador refere diretamente o resultado da pausa ou teve avaliação negativa/neutra
-  if (
-    teveAvaliacaoNegativaOuNeutra ||
-    texto.includes("não ajudou") ||
-    texto.includes("não adiantou") ||
-    texto.includes("continua na mesma") ||
-    texto.includes("igual") ||
-    texto.includes("pior")
-  ) {
-    return `Compreendo perfeitamente${refDependente}. É frustrante quando tentamos abrandar e o cansaço ou a tensão teimam em não passar. Não precisas de forçar nenhum exercício agora. Se te apetecer partilhar, o que está a pesar mais na tua mente neste momento? Estou aqui para te ouvir.`;
-  }
-
-  if (
-    texto.includes("stress") ||
-    texto.includes("tarefa") ||
-    texto.includes("organizar") ||
-    texto.includes("tempo")
-  ) {
-    if (temExercicioRecente) {
-      return `Parece estar a ser um dia muito exigente${refDependente}. Podemos escolher uma pequena prioridade de cada vez para descomprimir essa rotina. O que te parece mais urgente agora, ou preferes desabafar um pouco?`;
-    }
-    return `Parece estar a ser um dia muito exigente${refDependente}. Podemos escolher uma pequena tarefa de cada vez para aliviar essa carga. O que te pesa mais neste momento, ou preferes fazer uma breve pausa de 2 minutos para respirar?`;
-  }
-
-  if (
-    texto.includes("só") ||
-    texto.includes("sozinho") ||
-    texto.includes("sozinha") ||
-    texto.includes("apoio") ||
-    texto.includes("ajuda")
-  ) {
-    return `Cuidar sem apoio ou companhia pode ser muito desgastante${refDependente}. Lembra-te de que os teus sentimentos são perfeitamente válidos. Há algum familiar, amigo ou associação com quem possas partilhar um pouco do teu dia hoje?`;
-  }
-
-  if (
-    texto.includes("cansad") ||
-    texto.includes("exaust") ||
-    texto.includes("sono") ||
-    texto.includes("dormir") ||
-    texto.includes("energia")
-  ) {
-    if (temExercicioRecente) {
-      return `Tens dedicado uma energia enorme${refDependente}, e esse cansaço profundo é legítimo. Como já experimentaste uma pausa há pouco, não vamos insistir nisso agora. Queres apenas descansar a mente e contar-me como foi o teu dia?`;
-    }
-    return `Tens dedicado uma energia enorme${refDependente}, e o teu descanso é tão importante quanto o cuidado que prestas. Que tal experimentares agora uma micropausa guiada de 2 minutos para descomprimir?`;
-  }
-
-  if (
-    texto.includes("culpa") ||
-    texto.includes("triste") ||
-    texto.includes("chora") ||
-    texto.includes("desespero")
-  ) {
-    return `Compreendo perfeitamente o que sentes. Ser cuidador(a) traz dias muito difíceis e é normal sentir tristeza ou cansaço. Estou aqui contigo, sem julgamentos. Queres desabafar um pouco mais sobre o que aconteceu?`;
-  }
-
-  if (temExercicioRecente) {
-    return `Obrigado por partilhares isso comigo. Estou aqui para te ouvir com toda a atenção${refDependente}. Conta-me mais sobre o que estás a sentir neste momento.`;
-  }
-
-  return `Obrigado por partilhares isso comigo. Estou aqui para te ouvir sem julgamentos${refDependente}. Queres contar-me um pouco mais sobre o que estás a sentir ou preferes experimentar um breve exercício de respiração para aliviar a tensão?`;
-}
-
-/**
  * Orquestrador Principal do Lume:
  * - Regra local de crise (ou pedido clínico) -> protocolo, sem chamada externa
  * - Nível 1: Gemini; Nível 2: Groq (uma chamada: risco + resposta)
@@ -459,11 +378,12 @@ export async function gerarRespostaLumeComFallback(
       ...comum,
       fornecedor: null,
       mecanismo: "local",
-      texto: gerarRespostaLocalFallback(
-        input.mensagem,
-        input.dependente,
-        input.exercicios,
-      ),
+      texto: gerarRespostaLocal({
+        mensagem: input.mensagem,
+        historico: input.historico,
+        exercicios: input.exercicios,
+        nomePessoa: input.dependente?.nome,
+      }),
     };
   };
 

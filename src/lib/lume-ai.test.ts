@@ -353,9 +353,3 @@ describe("minimização e separação de dados (pedido externo)", () => {
     expect(r.texto).toContain("Maria Teste");
   });
 });
-
-// Pendentes: Fase 4 (fallback), ver docs/lume/protocolo.md.
-describe("Fases seguintes", () => {
-  it.todo("«Hoje só queria conversar» não assume solidão");
-  it.todo("«não quero exercícios» é respeitado pelo fallback local");
-});
