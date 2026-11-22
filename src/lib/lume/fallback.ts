@@ -48,6 +48,30 @@ const AGRADECIMENTO = /^(muito )?obrigad[oa]( pelo apoio| por tudo)?$/;
 
 const algum = (regras: RegExp[], t: string) => regras.some((r) => r.test(t));
 
+/**
+ * O cuidador recusou exercícios: agora, antes na conversa, ou numa memória guardada.
+ * Partilhada com os exercícios do chat (lume/exercicios.ts).
+ */
+export function recusouExercicios(args: {
+  mensagem: string;
+  historico: Array<{ remetente: string; conteudo: string }>;
+  memorias?: Array<{ categoria: string; texto: string }>;
+}): boolean {
+  const naConversa = args.historico.some(
+    (m) =>
+      m.remetente === "UTILIZADOR" &&
+      algum(RECUSA_EXERCICIOS, normalizar(m.conteudo)),
+  );
+  const emMemoria = (args.memorias ?? []).some(
+    (m) =>
+      (m.categoria === "RECUSA" || m.categoria === "ESTRATEGIA_NAO_UTIL") &&
+      TEMA_EXERCICIO.test(normalizar(m.texto)),
+  );
+  return (
+    naConversa || emMemoria || algum(RECUSA_EXERCICIOS, normalizar(args.mensagem))
+  );
+}
+
 const TEXTOS = {
   recusa: [
     "Está bem, sem exercícios. Podemos simplesmente conversar. Se te apetecer, conta-me o que está a pesar mais neste momento.",
@@ -115,15 +139,11 @@ export function gerarRespostaLocal(entrada: EntradaFallback): string {
   // Variantes deterministas: a mesma intenção em respostas seguidas não repete a frase.
   const escolher = <T>(lista: T[]): T => lista[nAssistente % lista.length];
 
-  const recusouAntes = entrada.historico.some(
-    (m) => m.remetente === "UTILIZADOR" && algum(RECUSA_EXERCICIOS, normalizar(m.conteudo)),
-  );
-  const recusouEmMemoria = (entrada.memorias ?? []).some(
-    (m) =>
-      (m.categoria === "RECUSA" || m.categoria === "ESTRATEGIA_NAO_UTIL") &&
-      TEMA_EXERCICIO.test(normalizar(m.texto)),
-  );
-  const recusa = recusouAntes || recusouEmMemoria || algum(RECUSA_EXERCICIOS, t);
+  const recusa = recusouExercicios({
+    mensagem: entrada.mensagem,
+    historico: entrada.historico,
+    memorias: entrada.memorias,
+  });
   const pausaSemResultado = (entrada.exercicios ?? []).some(
     (e) => e.avaliacaoFinal === "IGUAL" || e.avaliacaoFinal === "PIOR",
   );
