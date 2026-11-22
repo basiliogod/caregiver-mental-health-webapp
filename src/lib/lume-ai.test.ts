@@ -249,6 +249,57 @@ describe("construirPromptSistema", () => {
   });
 });
 
+describe("prazo, cancelamento e registos", () => {
+  // Fetch que só termina quando o sinal de cancelamento dispara.
+  const naoResponde = (_url: unknown, init: { signal: AbortSignal }) =>
+    new Promise((_, rejeitar) =>
+      init.signal.addEventListener("abort", () => rejeitar(new Error("abortado")), {
+        once: true,
+      }),
+    );
+
+  it("prazo esgotado: tenta só o primeiro fornecedor e cai no fallback local", async () => {
+    fetchMock.mockImplementation(naoResponde);
+    const r = await gerarRespostaLumeComFallback({ ...base, prazoTotalMs: 50 });
+    expect(r.mecanismo).toBe("local");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("pedido já cancelado não chama fornecedores", async () => {
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      signal: AbortSignal.abort(),
+    });
+    expect(r.mecanismo).toBe("local");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("cancelado durante o Gemini: não tenta o Groq", async () => {
+    const controlador = new AbortController();
+    fetchMock.mockImplementation(async () => {
+      controlador.abort();
+      throw new Error("abortado");
+    });
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      signal: controlador.signal,
+    });
+    expect(r.mecanismo).toBe("local");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("os registos de aviso não incluem corpos nem mensagens de erro externos", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response("SEGREDO-NO-CORPO", { status: 500 }),
+    );
+    fetchMock.mockRejectedValueOnce(new Error("SEGREDO-NO-ERRO"));
+    await gerarRespostaLumeComFallback(base);
+    const avisos = vi.mocked(console.warn).mock.calls.flat().join(" ");
+    expect(avisos).not.toContain("SEGREDO");
+    expect(avisos).toContain("500");
+  });
+});
+
 describe("memória", () => {
   const MENSAGEM = "Prefiro respostas mais curtas, por favor.";
   const proposta = {

@@ -59,7 +59,30 @@ export interface GerarRespostaLumeInput {
     ativa: boolean;
     itens: Array<{ categoria: string; texto: string }>;
   };
+  /** Cancela as chamadas externas (por exemplo, quando o browser desiste do pedido). */
+  signal?: AbortSignal;
+  /** Prazo total para o trabalho externo; por omissão 18 s. */
+  prazoTotalMs?: number;
+  /** Interno: instante limite, calculado pelo orquestrador. */
+  prazoFim?: number;
 }
+
+const PRAZO_TOTAL_MS = 18_000;
+const TIMEOUT_TENTATIVA_MS = 9_000;
+// Com menos do que isto, não vale a pena tentar outro fornecedor: passa-se ao fallback local.
+const MIN_RESTANTE_OUTRO_FORNECEDOR_MS = 3_000;
+
+/** Cada tentativa respeita o seu limite, o prazo total e o cancelamento do pedido. */
+function sinalTentativa(input: GerarRespostaLumeInput): AbortSignal {
+  const restante = (input.prazoFim ?? Infinity) - Date.now();
+  const limite = AbortSignal.timeout(
+    Math.max(1, Math.min(TIMEOUT_TENTATIVA_MS, restante)),
+  );
+  return input.signal ? AbortSignal.any([limite, input.signal]) : limite;
+}
+
+// Os registos operacionais não levam conteúdo: nem corpos de erro nem objetos de erro.
+const nomeErro = (e: unknown) => (e instanceof Error ? e.name : "erro");
 
 export interface ResultadoLume {
   texto: string;
@@ -209,7 +232,7 @@ async function chamarGemini(
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,
         },
-        signal: AbortSignal.timeout(9000),
+        signal: sinalTentativa(input),
         body: JSON.stringify({
           systemInstruction: {
             // Instruções e dados em partes separadas; os dados nunca se misturam com as instruções.
@@ -254,9 +277,8 @@ async function chamarGemini(
       }
 
       if (!res.ok) {
-        const erroTexto = await res.text().catch(() => "");
         console.warn(
-          `[Lume Gemini] Erro HTTP ${res.status} no modelo ${modelo}: ${erroTexto}`,
+          `[Lume Gemini] Erro HTTP ${res.status} no modelo ${modelo}.`,
         );
         continue;
       }
@@ -278,8 +300,7 @@ async function chamarGemini(
       console.warn(`[Lume Gemini] Saída estruturada inválida no modelo ${modelo}.`);
     } catch (err) {
       console.warn(
-        `[Lume Gemini] Falha ao comunicar com o modelo ${modelo}:`,
-        err,
+        `[Lume Gemini] Falha ao comunicar com o modelo ${modelo} (${nomeErro(err)}).`,
       );
     }
   }
@@ -325,7 +346,7 @@ async function chamarGroq(
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
-        signal: AbortSignal.timeout(9000),
+        signal: sinalTentativa(input),
         body: JSON.stringify({
           model: modelo,
           messages,
@@ -345,9 +366,8 @@ async function chamarGroq(
       }
 
       if (!res.ok) {
-        const erroTexto = await res.text().catch(() => "");
         console.warn(
-          `[Lume Groq] Erro HTTP ${res.status} no modelo ${modelo}: ${erroTexto}`,
+          `[Lume Groq] Erro HTTP ${res.status} no modelo ${modelo}.`,
         );
         continue;
       }
@@ -368,8 +388,7 @@ async function chamarGroq(
       console.warn(`[Lume Groq] Saída estruturada inválida no modelo ${modelo}.`);
     } catch (err) {
       console.warn(
-        `[Lume Groq] Falha ao comunicar com o modelo Groq ${modelo}:`,
-        err,
+        `[Lume Groq] Falha ao comunicar com o modelo Groq ${modelo} (${nomeErro(err)}).`,
       );
     }
   }
@@ -467,10 +486,12 @@ export async function gerarRespostaLumeComFallback(
       ...m,
       conteudo: redigir(m.conteudo, nomes),
     })),
+    prazoFim: Date.now() + (input.prazoTotalMs ?? PRAZO_TOTAL_MS),
   };
+  const aCaminho = () => !input.signal?.aborted;
 
   // 1. Tentar Google Gemini
-  if (process.env.GEMINI_API_KEY) {
+  if (process.env.GEMINI_API_KEY && aCaminho()) {
     try {
       return resolver(
         await chamarGemini(promptSistema, blocoDados, entradaExterna),
@@ -478,14 +499,16 @@ export async function gerarRespostaLumeComFallback(
       );
     } catch (err) {
       console.warn(
-        "[Lume AI] Gemini indisponível. A ativar fallback para o Groq...",
-        err,
+        `[Lume AI] Gemini indisponível (${nomeErro(err)}). A tentar o Groq...`,
       );
     }
   }
 
-  // 2. Tentar Groq como Fallback de Provedor
-  if (process.env.GROQ_API_KEY) {
+  // 2. Tentar Groq como Fallback de Provedor, só se o pedido continua ativo e há prazo.
+  const haPrazo =
+    (entradaExterna.prazoFim ?? 0) - Date.now() >=
+    MIN_RESTANTE_OUTRO_FORNECEDOR_MS;
+  if (process.env.GROQ_API_KEY && aCaminho() && haPrazo) {
     try {
       return resolver(
         await chamarGroq(promptSistema, blocoDados, entradaExterna),
@@ -493,8 +516,7 @@ export async function gerarRespostaLumeComFallback(
       );
     } catch (err) {
       console.warn(
-        "[Lume AI] Groq indisponível. A ativar rede de segurança local...",
-        err,
+        `[Lume AI] Groq indisponível (${nomeErro(err)}). A ativar rede de segurança local...`,
       );
     }
   }
