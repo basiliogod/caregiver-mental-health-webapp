@@ -358,6 +358,13 @@ export function LumeChat() {
               ? "A iniciar conversa..."
               : "Iniciar conversa livre"}
           </button>
+
+          <Link
+            href="/lume/memoria"
+            className="block text-center text-sm underline"
+          >
+            Gerir a memória do Lume
+          </Link>
         </div>
       ) : (
         
