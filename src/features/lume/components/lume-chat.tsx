@@ -55,6 +55,8 @@ export function LumeChat() {
   const [aCarregar, setACarregar] = useState(false);
   const [erro, setErro] = useState("");
   const [mostrarApoio, setMostrarApoio] = useState(false);
+  // Não persistido: desaparece ao recarregar até à próxima resposta.
+  const [modoLimitado, setModoLimitado] = useState(false);
   const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
   const [escolha, setEscolha] = useState("");
 
@@ -203,7 +205,12 @@ export function LumeChat() {
         mensagemUtilizador: Mensagem;
         mensagemAssistente: Mensagem;
         acionaEncaminhamento: boolean;
+        mecanismo?: "modelo" | "protocolo" | "local";
       }>(response);
+
+      // O protocolo não altera a indicação; só o modelo ou o fallback local.
+      if (dados.mecanismo === "local") setModoLimitado(true);
+      else if (dados.mecanismo === "modelo") setModoLimitado(false);
 
       setConversa((anterior) => {
         if (!anterior) {
@@ -456,6 +463,14 @@ export function LumeChat() {
             >
                 Fazer uma micropausa de 2 minutos
             </Link>
+
+            {modoLimitado && (
+            <p role="status" className="text-xs text-muted-foreground">
+                O Lume está com disponibilidade limitada e as respostas
+                podem ser mais simples. Se precisares de ajuda urgente,
+                usa os contactos de apoio.
+            </p>
+            )}
 
             <div className="rounded-2xl border border-[#477C98]/40 bg-background p-2">
                 <Textarea

@@ -97,6 +97,7 @@ export async function POST(request: Request, context: RouteContext) {
         mensagemUtilizador,
         mensagemAssistente,
         acionaEncaminhamento: resultado.acionaEncaminhamento,
+        mecanismo: resultado.mecanismo,
       },
       { status: 201 },
     );
