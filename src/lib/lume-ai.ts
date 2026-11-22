@@ -105,11 +105,8 @@ async function chamarGemini(
     throw new Error("GEMINI_API_KEY não está configurada no ambiente.");
   }
 
-  const modelos = [
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-    "gemini-1.5-flash-8b",
-  ];
+  // Configurável por ambiente; os modelos antigos (2.0/1.5) já não existem.
+  const modelos = [process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite"];
 
   // Preparar o histórico garantindo alternância correta de turnos para a API Gemini
   const turnosHistorico: Array<{ role: "user" | "model"; parts: [{ text: string }] }> = [];
@@ -138,10 +135,14 @@ async function chamarGemini(
 
   for (const modelo of modelos) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+      // Chave no cabeçalho (e não no URL) para não ficar em registos de acesso.
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         signal: AbortSignal.timeout(9000),
         body: JSON.stringify({
           systemInstruction: {
@@ -150,7 +151,8 @@ async function chamarGemini(
           contents: turnosHistorico,
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 350,
+            // Folga para tokens de raciocínio; o tamanho da resposta é guiado pelo prompt.
+            maxOutputTokens: 1024,
           },
         }),
       });
@@ -171,7 +173,15 @@ async function chamarGemini(
       }
 
       const data = await res.json();
-      const resposta = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      const candidato = data.candidates?.[0];
+      // Só aceita respostas completas: truncadas ou bloqueadas por segurança não passam.
+      if (candidato?.finishReason && candidato.finishReason !== "STOP") {
+        console.warn(
+          `[Lume Gemini] Resposta rejeitada (finishReason=${candidato.finishReason}).`,
+        );
+        continue;
+      }
+      const resposta = candidato?.content?.parts?.[0]?.text;
       if (resposta && resposta.trim()) {
         return resposta.trim();
       }
@@ -198,7 +208,8 @@ async function chamarGroq(
     throw new Error("GROQ_API_KEY não está configurada no ambiente.");
   }
 
-  const modelosGroq = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+  // Os Llama anteriores foram descontinuados nos planos gratuitos.
+  const modelosGroq = [process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b"];
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: promptSistema },
@@ -226,7 +237,9 @@ async function chamarGroq(
           model: modelo,
           messages,
           temperature: 0.7,
-          max_tokens: 350,
+          // gpt-oss gasta tokens a raciocinar: esforço baixo e folga no limite.
+          reasoning_effort: "low",
+          max_tokens: 1024,
         }),
       });
 
@@ -246,7 +259,14 @@ async function chamarGroq(
       }
 
       const data = await res.json();
-      const resposta = data.choices?.[0]?.message?.content;
+      const escolha = data.choices?.[0];
+      if (escolha?.finish_reason && escolha.finish_reason !== "stop") {
+        console.warn(
+          `[Lume Groq] Resposta rejeitada (finish_reason=${escolha.finish_reason}).`,
+        );
+        continue;
+      }
+      const resposta = escolha?.message?.content;
       if (resposta && resposta.trim()) {
         return resposta.trim();
       }
