@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
-import { getCurrentSession } from "@/lib/auth";
+import { getCuidador } from "@/lib/api-caregiver";
 import { ChatRepository } from "@/repositories/chat.repository";
 import { TipoRemetente } from "@/generated/prisma/client";
 import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
@@ -17,8 +17,8 @@ interface RouteContext {
  */
 export async function POST(request: Request, context: RouteContext) {
   try {
-    const session = await getCurrentSession();
-    if (!session) {
+    const cuidador = await getCuidador();
+    if (!cuidador) {
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
@@ -36,7 +36,7 @@ export async function POST(request: Request, context: RouteContext) {
     // Verificar posse e estado da conversa
     const conversa = await ChatRepository.findConversaWithMensagens(
       id,
-      session.userId,
+      cuidador.id,
     );
 
     if (!conversa) {
@@ -59,6 +59,10 @@ export async function POST(request: Request, context: RouteContext) {
       mensagem: conteudo,
       historico: conversa.mensagens,
       dependente: conversa.pessoaCuidada,
+      nomesConhecidos: [
+        { nome: conversa.pessoaCuidada?.nome, etiqueta: "[pessoa cuidada]" },
+        { nome: cuidador.username, etiqueta: "[cuidador]" },
+      ].flatMap(({ nome, etiqueta }) => (nome ? [{ nome, etiqueta }] : [])),
       regra: avaliarRegras(conteudo),
       criseAnterior: conversa.contemAlertaCrise,
       exercicios: conversa.exercicios,
@@ -83,7 +87,7 @@ export async function POST(request: Request, context: RouteContext) {
 
     // Alerta à equipa sem conteúdo do chat; uma falha não bloqueia a resposta ao cuidador.
     if (resultado.criarAlerta) {
-      await AdminRepository.criarAlertaCriseLume(session.userId).catch((err) =>
+      await AdminRepository.criarAlertaCriseLume(cuidador.id).catch((err) =>
         console.error("Erro ao criar alerta de crise do Lume:", err),
       );
     }

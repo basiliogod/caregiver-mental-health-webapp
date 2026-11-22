@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
+import { getCuidador } from "@/lib/api-caregiver";
 import { ChatRepository } from "@/repositories/chat.repository";
 
 /**
@@ -33,19 +34,26 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const session = await getCurrentSession();
-    if (!session) {
+    const cuidador = await getCuidador();
+    if (!cuidador) {
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
     const { pessoaCuidadaId } = body;
 
-    // Validar se o dependente pertence ao cuidador, caso seja passado
+    // Sem id = conversa sem associação (nunca se escolhe a primeira da lista).
+    // Com id, tem de pertencer ao cuidador autenticado.
     let dependenteAtivo = null;
     if (pessoaCuidadaId) {
+      if (typeof pessoaCuidadaId !== "string") {
+        return NextResponse.json(
+          { error: "Pessoa cuidada inválida ou sem permissão." },
+          { status: 404 }
+        );
+      }
       const lista = await ChatRepository.getDependentesContexto(
-        session.userId,
+        cuidador.id,
         pessoaCuidadaId
       );
       if (lista.length === 0) {
@@ -55,18 +63,14 @@ export async function POST(request: Request) {
         );
       }
       dependenteAtivo = lista[0];
-    } else {
-      // Se não for especificado, tenta associar automaticamente o primeiro dependente registado
-      const lista = await ChatRepository.getDependentesContexto(session.userId);
-      dependenteAtivo = lista[0] ?? null;
     }
 
     const saudacao = dependenteAtivo
-      ? `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Sei que estás a cuidar de ${dependenteAtivo.nome}. Como te sentes hoje?`
-      : `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Como te sentes hoje?`;
+      ? `Olá${cuidador.username ? `, ${cuidador.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Sei que estás a cuidar de ${dependenteAtivo.nome}. Como te sentes hoje?`
+      : `Olá${cuidador.username ? `, ${cuidador.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Como te sentes hoje?`;
 
     const novaConversa = await ChatRepository.createConversa(
-      session.userId,
+      cuidador.id,
       dependenteAtivo?.id ?? null,
       saudacao
     );
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         message: "Conversa iniciada.",
-        conversa: novaConversa,
+        conversa: ChatRepository.paraCliente(novaConversa),
       },
       { status: 201 }
     );

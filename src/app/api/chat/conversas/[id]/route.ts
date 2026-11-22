@@ -30,7 +30,10 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
 
-    return NextResponse.json({ conversa }, { status: 200 });
+    return NextResponse.json(
+      { conversa: ChatRepository.paraCliente(conversa) },
+      { status: 200 },
+    );
   } catch (error) {
     console.error("Erro ao obter conversa:", error);
     return NextResponse.json(
