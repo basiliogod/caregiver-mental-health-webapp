@@ -178,6 +178,10 @@ model Conversa {
   ativa             Boolean  @default(true)
   contemAlertaCrise Boolean  @default(false)
 
+  // Resumo factual das mensagens que já saíram da janela enviada ao modelo.
+  resumo     String?
+  resumoAte  Int      @default(0)
+
   cuidadorId String
   cuidador   Utilizador @relation(fields: [cuidadorId], references: [id], onDelete: Cascade)
 
@@ -215,6 +219,7 @@ enum CategoriaMemoria {
   ESTRATEGIA_UTIL
   ESTRATEGIA_NAO_UTIL
   FACTO_PRATICO
+  ASSUNTO_EM_ABERTO
 }
 
 enum OrigemMemoria {
