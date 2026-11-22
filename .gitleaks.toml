@@ -9,3 +9,9 @@ description = "Palavras-passe e chaves de sessão literais na aplicação ou nos
 regex = '''(?i)(?:password(?:_teste)?|jwt_secret|secretkey)\s*[:=]\s*["']([^"'\r\n]{8,})["']'''
 secretGroup = 1
 path = '''^(?:src/|prisma/|tests/|\.env)'''
+
+[allowlist]
+description = "Example environment files contain empty placeholder values"
+paths = [
+  '''\.env\.example$''',
+]
