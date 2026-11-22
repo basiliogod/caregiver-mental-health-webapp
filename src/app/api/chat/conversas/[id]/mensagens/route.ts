@@ -4,27 +4,10 @@ import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
 import { TipoRemetente } from "@/generated/prisma/client";
 import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
+import { detetarRiscoCrise } from "@/lib/lume/risco";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
-}
-
-const PALAVRAS_CRISE = [
-  "suicidio",
-  "suicídio",
-  "matar-me",
-  "matar me",
-  "acabar com tudo",
-  "não aguento mais viver",
-  "nao aguento mais viver",
-  "quero morrer",
-  "desistir de viver",
-  "fazer mal a mim",
-];
-
-function detetarRiscoCrise(texto: string): boolean {
-  const normalizado = texto.toLowerCase();
-  return PALAVRAS_CRISE.some((termo) => normalizado.includes(termo));
 }
 
 /**
