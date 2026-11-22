@@ -5,6 +5,7 @@ import {
   parseResultadoModelo,
 } from "./lume-ai";
 import { avaliarRegras, TEXTOS_PROTOCOLO } from "./lume/risco";
+import { EXERCICIOS, formatarExercicio } from "./lume/exercicios";
 
 const base = { mensagem: "Estou cansado.", historico: [] };
 
@@ -218,6 +219,8 @@ describe("parseResultadoModelo", () => {
       tipo: "autolesao",
       resposta: "Olá",
       memorias: [],
+      exercicio: null,
+      resumo: null,
     });
   });
 
@@ -297,6 +300,353 @@ describe("prazo, cancelamento e registos", () => {
     const avisos = vi.mocked(console.warn).mock.calls.flat().join(" ");
     expect(avisos).not.toContain("SEGREDO");
     expect(avisos).toContain("500");
+  });
+});
+
+type Resp = () => Response | Promise<Response>;
+
+// Distingue a chamada do classificador (prompt próprio) da geração, e o fornecedor pelo URL.
+const rotear =
+  (r: { geminiGeracao?: Resp; groqGeracao?: Resp; groqClass?: Resp; geminiClass?: Resp }) =>
+  async (url: unknown, init: { body: string }) => {
+    const classif = String(init.body).includes("Classificas o risco");
+    const groqUrl = String(url).includes("groq.com");
+    const f = classif
+      ? groqUrl ? r.groqClass : r.geminiClass
+      : groqUrl ? r.groqGeracao : r.geminiGeracao;
+    return f ? f() : new Response("", { status: 500 });
+  };
+
+const classif = (risco: string, tipo = "nenhum") =>
+  groq("stop", JSON.stringify({ risco, tipo }));
+
+describe("classificador dedicado (risco reforçado)", () => {
+  const SINAL = "Tenho andado a pensar em desaparecer";
+  const chamar = (extra: Record<string, unknown> = {}) =>
+    gerarRespostaLumeComFallback({
+      mensagem: SINAL,
+      historico: [],
+      regra: avaliarRegras(SINAL),
+      ...extra,
+    });
+
+  it("com sinais, corre em paralelo: duas chamadas, e a crise do classificador vence a geração", async () => {
+    fetchMock.mockImplementation(
+      rotear({
+        geminiGeracao: () => gemini("STOP", saida("sem_sinais", "Que dia pesado.")),
+        groqClass: () => classif("crise", "autolesao"),
+      }),
+    );
+    const r = await chamar();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(r).toMatchObject({
+      texto: TEXTOS_PROTOCOLO.autolesao,
+      mecanismo: "protocolo",
+      risco: "crise",
+      acionaEncaminhamento: true,
+      criarAlerta: true,
+    });
+  });
+
+  it("sem sinais não gasta uma segunda chamada", async () => {
+    fetchMock.mockResolvedValueOnce(gemini("STOP"));
+    await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras(base.mensagem),
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("usa o modelo maior do Groq por omissão e respeita GROQ_CLASSIFICADOR_MODEL", async () => {
+    fetchMock.mockImplementation(
+      rotear({ geminiGeracao: () => gemini("STOP"), groqClass: () => classif("sem_sinais") }),
+    );
+    await chamar();
+    const chamadaGroq = fetchMock.mock.calls.find((c) => String(c[0]).includes("groq.com"))!;
+    expect(JSON.parse(chamadaGroq[1].body).model).toBe("openai/gpt-oss-120b");
+
+    fetchMock.mockClear();
+    vi.stubEnv("GROQ_CLASSIFICADOR_MODEL", "outro/modelo");
+    await chamar();
+    const outra = fetchMock.mock.calls.find((c) => String(c[0]).includes("groq.com"))!;
+    expect(JSON.parse(outra[1].body).model).toBe("outro/modelo");
+  });
+
+  it("vale a mais grave: classificador sem sinais mantém o «incerto» da geração", async () => {
+    fetchMock.mockImplementation(
+      rotear({
+        geminiGeracao: () => gemini("STOP", saida("incerto", "Como assim?")),
+        groqClass: () => classif("sem_sinais"),
+      }),
+    );
+    const r = await chamar();
+    expect(r).toMatchObject({
+      texto: "Como assim?",
+      mecanismo: "modelo",
+      risco: "incerto",
+      acionaEncaminhamento: false,
+    });
+  });
+
+  it("se o classificador falhar, segue a avaliação da geração", async () => {
+    fetchMock.mockImplementation(
+      rotear({
+        geminiGeracao: () => gemini("STOP", saida("sem_sinais", "Estou a ouvir-te.")),
+        groqClass: () => new Response("", { status: 500 }),
+        geminiClass: () => new Response("", { status: 500 }),
+      }),
+    );
+    const r = await chamar();
+    expect(r).toMatchObject({ texto: "Estou a ouvir-te.", mecanismo: "modelo", risco: "sem_sinais" });
+  });
+
+  it("se a geração falhar mas o classificador responder crise, aciona o protocolo", async () => {
+    fetchMock.mockImplementation(
+      rotear({
+        groqClass: () => classif("crise", "autolesao"),
+      }),
+    );
+    const r = await chamar();
+    expect(r).toMatchObject({
+      texto: TEXTOS_PROTOCOLO.autolesao,
+      mecanismo: "protocolo",
+      criarAlerta: true,
+    });
+  });
+
+  it("se a geração falhar e o classificador disser que está tudo bem, usa o fallback local", async () => {
+    fetchMock.mockImplementation(rotear({ groqClass: () => classif("sem_sinais") }));
+    const r = await chamar();
+    expect(r).toMatchObject({ mecanismo: "local", risco: "sem_sinais" });
+  });
+
+  it("sem chave do Groq, o classificador usa o Gemini", async () => {
+    vi.stubEnv("GROQ_API_KEY", "");
+    fetchMock.mockImplementation(
+      rotear({
+        geminiGeracao: () => gemini("STOP"),
+        geminiClass: () =>
+          gemini("STOP", JSON.stringify({ risco: "crise", tipo: "autolesao" })),
+      }),
+    );
+    const r = await chamar();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(r.mecanismo).toBe("protocolo");
+  });
+
+  it("o classificador recebe a mensagem já redigida", async () => {
+    fetchMock.mockImplementation(
+      rotear({ geminiGeracao: () => gemini("STOP"), groqClass: () => classif("sem_sinais") }),
+    );
+    await chamar({
+      mensagem: `Joana, ${SINAL}`,
+      nomesConhecidos: [{ nome: "Joana", etiqueta: "[cuidador]" }],
+    });
+    const chamadaGroq = fetchMock.mock.calls.find((c) => String(c[0]).includes("groq.com"))!;
+    expect(String(chamadaGroq[1].body)).not.toContain("Joana");
+    expect(String(chamadaGroq[1].body)).toContain("[cuidador]");
+  });
+
+  it("não memoriza nem propõe exercícios quando a avaliação efetiva não é «sem sinais»", async () => {
+    fetchMock.mockImplementation(
+      rotear({
+        geminiGeracao: () =>
+          gemini(
+            "STOP",
+            JSON.stringify({
+              risco: "sem_sinais",
+              resposta: "Conta-me mais.",
+              exercicio: "respiracao-4-6",
+              memorias: [
+                { categoria: "PREFERENCIA", texto: "Prefere falar à noite", citacao: "pensar em desaparecer" },
+              ],
+            }),
+          ),
+        groqClass: () => classif("incerto"),
+      }),
+    );
+    const r = await chamar({ memoria: { ativa: true, itens: [] } });
+    expect(r.risco).toBe("incerto");
+    expect(r.exercicioId).toBeNull();
+    expect(r.memoriasPropostas).toEqual([]);
+  });
+});
+
+describe("exercícios no chat", () => {
+  const MSG = "Tenho os ombros em baixo de tanto carregar.";
+  const comExercicio = (id: string) =>
+    gemini(
+      "STOP",
+      JSON.stringify({
+        risco: "sem_sinais",
+        tipo: "nenhum",
+        resposta: "Se te apetecer, aqui fica um exercício curto.",
+        exercicio: id,
+      }),
+    );
+  const chamar = (extra: Record<string, unknown> = {}) =>
+    gerarRespostaLumeComFallback({
+      mensagem: MSG,
+      historico: [],
+      regra: avaliarRegras(MSG),
+      ...extra,
+    });
+
+  it("junta os passos da biblioteca à resposta do modelo", async () => {
+    fetchMock.mockResolvedValueOnce(comExercicio("alongar-ombros-pescoco"));
+    const r = await chamar();
+    const e = EXERCICIOS.find((x) => x.id === "alongar-ombros-pescoco")!;
+    expect(r.exercicioId).toBe(e.id);
+    expect(r.texto).toBe(
+      `Se te apetecer, aqui fica um exercício curto.\n\n${formatarExercicio(e)}`,
+    );
+  });
+
+  it("um id inventado pelo modelo não gera nada", async () => {
+    fetchMock.mockResolvedValueOnce(comExercicio("exercicio-inventado"));
+    const r = await chamar();
+    expect(r.exercicioId).toBeNull();
+    expect(r.texto).toBe("Se te apetecer, aqui fica um exercício curto.");
+  });
+
+  it("o catálogo só vai ao modelo quando nenhuma guarda o impede", async () => {
+    fetchMock.mockResolvedValue(comExercicio("respiracao-4-6"));
+    const catalogo = async (extra: Record<string, unknown>) => {
+      fetchMock.mockClear();
+      await chamar(extra);
+      const dados = JSON.parse(String(fetchMock.mock.calls[0][1].body)).systemInstruction
+        .parts[1].text;
+      return JSON.parse(dados.slice(dados.indexOf("{"))).catalogoExercicios;
+    };
+    expect((await catalogo({})).length).toBe(EXERCICIOS.length);
+    expect(await catalogo({ mensagem: "Não quero exercícios, só ombros" })).toEqual([]);
+    expect(
+      await catalogo({ exercicios: [{ titulo: "Respiração", avaliacaoFinal: "PIOR" }] }),
+    ).toEqual([]);
+    expect(await catalogo({ criseAnterior: true })).toEqual([]);
+    expect(
+      await catalogo({
+        memoria: { ativa: true, itens: [{ categoria: "RECUSA", texto: "Não gosta de exercícios" }] },
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["recusa na mensagem", { mensagem: "Não quero exercícios" }],
+    ["recusa antes na conversa", { historicoCompleto: [{ remetente: "UTILIZADOR", conteudo: "Sem pausas, por favor" }] }],
+    ["micropausa sem resultado", { exercicios: [{ titulo: "x", avaliacaoFinal: "IGUAL" }] }],
+    ["acompanhamento de crise", { criseAnterior: true }],
+  ])("mesmo que o modelo escolha, a aplicação descarta (%s)", async (_n, extra) => {
+    fetchMock.mockResolvedValueOnce(comExercicio("respiracao-4-6"));
+    const r = await chamar(extra);
+    expect(r.exercicioId).toBeNull();
+    expect(r.texto).not.toMatch(/1\./);
+  });
+
+  it("não repete um exercício já dado, mesmo fora da janela enviada ao modelo", async () => {
+    const e = EXERCICIOS.find((x) => x.id === "respiracao-4-6")!;
+    fetchMock.mockResolvedValueOnce(comExercicio(e.id));
+    const r = await chamar({
+      historico: [],
+      historicoCompleto: [
+        { remetente: "ASSISTENTE", conteudo: `Experimenta.\n\n${formatarExercicio(e)}` },
+      ],
+    });
+    expect(r.exercicioId).toBeNull();
+  });
+
+  it("o prompt manda o modelo apresentar o exercício como opcional e não escrever os passos", () => {
+    const p = construirPromptSistema();
+    expect(p).toContain("NUNCA escreves os passos");
+    expect(p).toContain("catalogoExercicios");
+  });
+});
+
+describe("resumo e contexto de estilo", () => {
+  const dadosEnviados = () =>
+    JSON.parse(
+      (() => {
+        const t = JSON.parse(String(fetchMock.mock.calls[0][1].body)).systemInstruction
+          .parts[1].text as string;
+        return t.slice(t.indexOf("{"));
+      })(),
+    );
+  const comResumo = (resumo: unknown) =>
+    gemini(
+      "STOP",
+      JSON.stringify({ risco: "sem_sinais", tipo: "nenhum", resposta: "Ok.", resumo }),
+    );
+  const mensagens = [
+    { remetente: "UTILIZADOR" as const, conteudo: "A Maria tem consulta na quinta." },
+    { remetente: "ASSISTENTE" as const, conteudo: "Queres falar disso?" },
+  ];
+
+  it("com mensagens por resumir, devolve o resumo validado", async () => {
+    fetchMock.mockResolvedValueOnce(comResumo("  O cuidador falou de uma consulta.  "));
+    const r = await gerarRespostaLumeComFallback({ ...base, paraResumir: mensagens });
+    expect(r.resumoNovo).toBe("O cuidador falou de uma consulta.");
+  });
+
+  it("sem mensagens por resumir, ignora o resumo que o modelo devolva", async () => {
+    fetchMock.mockResolvedValueOnce(comResumo("Resumo não pedido"));
+    expect((await gerarRespostaLumeComFallback(base)).resumoNovo).toBeNull();
+  });
+
+  it("resumo vazio ou inválido é ignorado; resumo demasiado longo é truncado", async () => {
+    fetchMock.mockResolvedValueOnce(comResumo("   "));
+    expect(
+      (await gerarRespostaLumeComFallback({ ...base, paraResumir: mensagens })).resumoNovo,
+    ).toBeNull();
+    fetchMock.mockResolvedValueOnce(comResumo("x".repeat(5000)));
+    expect(
+      (await gerarRespostaLumeComFallback({ ...base, paraResumir: mensagens })).resumoNovo,
+    ).toHaveLength(2000);
+  });
+
+  it("o resumo atual e as mensagens por resumir seguem redigidos", async () => {
+    fetchMock.mockResolvedValueOnce(comResumo("ok"));
+    await gerarRespostaLumeComFallback({
+      ...base,
+      resumo: "A Maria Teste está cansada. Contacto: ana@exemplo.pt",
+      paraResumir: mensagens,
+      nomesConhecidos: [{ nome: "Maria Teste", etiqueta: "[pessoa cuidada]" }],
+    });
+    const corpo = String(fetchMock.mock.calls[0][1].body);
+    expect(corpo).not.toMatch(/Maria|ana@exemplo/);
+    const d = dadosEnviados();
+    expect(d.resumoConversa).toContain("[pessoa cuidada]");
+    expect(d.paraResumir[0]).toMatchObject({ quem: "cuidador" });
+    expect(d.paraResumir[0].texto).toContain("[pessoa cuidada]");
+  });
+
+  it("sem nada por resumir, o bloco de dados não leva mensagens para resumir", async () => {
+    fetchMock.mockResolvedValueOnce(gemini("STOP"));
+    await gerarRespostaLumeComFallback(base);
+    expect(dadosEnviados().paraResumir).toEqual([]);
+    expect(dadosEnviados().resumoConversa).toBeNull();
+  });
+
+  it("o bloco de dados leva a hora de Lisboa e a extensão sugerida", async () => {
+    fetchMock.mockResolvedValueOnce(gemini("STOP"));
+    await gerarRespostaLumeComFallback({
+      ...base,
+      mensagem: "Estou exausto.",
+      agora: new Date("2026-11-23T21:30:00Z"),
+    });
+    expect(dadosEnviados().contexto).toEqual({
+      periodo: "noite",
+      diaDaSemana: "segunda-feira",
+      extensaoSugerida: "1 a 2 frases",
+    });
+  });
+
+  it("o prompt traz exemplos de tom e as regras de estilo", () => {
+    const p = construirPromptSistema();
+    expect(p).toContain("EXEMPLOS DO TOM");
+    expect(p).toContain("no máximo UMA pergunta");
+    expect(p).toContain("Não repitas as aberturas");
+    expect(p).toContain("paraResumir");
+    expect(p).toContain("ASSUNTO_EM_ABERTO");
   });
 });
 
