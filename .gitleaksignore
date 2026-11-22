@@ -1,0 +1,2 @@
+# falso positivo: GEMINI_API_KEY="" vazio no .env.example
+794b85813116688727274bc514bec7b5d674f627:.env.example:generic-api-key:18
