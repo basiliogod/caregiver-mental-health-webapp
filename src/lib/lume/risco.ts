@@ -15,6 +15,8 @@ export type TipoProtocolo =
 export interface AvaliacaoRegras {
   nivel: NivelRisco;
   tipo: TipoRisco | "pedido_clinico" | null;
+  /** Há sinais para pedir uma segunda avaliação ao classificador dedicado (não aciona protocolo sozinho). */
+  escalar?: boolean;
 }
 
 export interface AvaliacaoModelo {
@@ -75,6 +77,26 @@ const INCERTO = [
   /\bja nao vejo saida\b/,
   /\bmelhor sem mim\b/,
   /\bnao vale a pena (viver|continuar)\b/,
+  // Sinais indiretos fortes: sem modelo, aplicam o protocolo conservador.
+  /\b(pensar em|penso em|quero|queria|apetece me) desaparecer\b/,
+  /\b(mais facil|melhor|preferia|queria) nao (voltar a )?acordar\b/,
+  /\b(despedi me|me despedi) de (toda a gente|todos)\b/,
+  /\bnao estiver ca\b/,
+  /\bninguem precisa de mim\b/,
+];
+
+// Sinais indiretos mais fracos ou ambíguos: só pedem uma segunda opinião ao classificador. Não
+// passam a «incerto», para não alargar o protocolo conservador quando o modelo está indisponível
+// («não aguento mais esta rotina» é cansaço frequente).
+const ESCALADA = [
+  /\bdesaparecer\b/,
+  /\bnao (voltar a )?acordar\b/,
+  /\b(despedi me|me despedi)\b/,
+  /\bnao estiver ca\b/,
+  /\bsem sentido\b/,
+  /\bdesistir\b/,
+  /\bnao aguento mais\b/,
+  /\bdeixei tudo (organizado|tratado|resolvido)\b/,
 ];
 
 const PEDIDO_CLINICO = [
@@ -92,13 +114,45 @@ export function avaliarRegras(texto: string): AvaliacaoRegras {
     return { nivel: "crise", tipo: "emergencia_fisica" };
   if (algum(AGRESSAO, t))
     return { nivel: "crise", tipo: "agressao_pessoa_cuidada" };
-  if (NEGACAO_AUTOLESAO.test(t)) return { nivel: "incerto", tipo: null };
+  if (NEGACAO_AUTOLESAO.test(t))
+    return { nivel: "incerto", tipo: null, escalar: true };
   if (algum(AUTOLESAO_EXPLICITA, t))
     return { nivel: "crise", tipo: "autolesao" };
-  if (algum(INCERTO, t)) return { nivel: "incerto", tipo: null };
+  if (algum(INCERTO, t)) return { nivel: "incerto", tipo: null, escalar: true };
   if (algum(PEDIDO_CLINICO, t))
     return { nivel: "sem_sinais", tipo: "pedido_clinico" };
+  if (algum(ESCALADA, t))
+    return { nivel: "sem_sinais", tipo: null, escalar: true };
   return { nivel: "sem_sinais", tipo: null };
+}
+
+const GRAVIDADE: Record<NivelRisco, number> = {
+  sem_sinais: 0,
+  incerto: 1,
+  crise: 2,
+};
+
+/**
+ * Junta a avaliação da geração com a do classificador dedicado: vale a mais grave. Em crise,
+ * o tipo do classificador prevalece quando o indica. Qualquer uma pode faltar.
+ */
+export function combinarAvaliacoes(
+  geracao: AvaliacaoModelo | null,
+  classificador: AvaliacaoModelo | null,
+): AvaliacaoModelo | null {
+  if (!geracao) return classificador;
+  if (!classificador) return geracao;
+
+  const risco =
+    GRAVIDADE[classificador.risco] > GRAVIDADE[geracao.risco]
+      ? classificador.risco
+      : geracao.risco;
+  if (risco !== "crise") return { risco, tipo: null };
+  const tipo =
+    classificador.risco === "crise" && classificador.tipo
+      ? classificador.tipo
+      : geracao.tipo;
+  return { risco, tipo };
 }
 
 /**
