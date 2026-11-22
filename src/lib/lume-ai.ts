@@ -1,4 +1,13 @@
 import {
+  TEXTOS_PROTOCOLO,
+  decidirEncaminhamento,
+  type AvaliacaoModelo,
+  type AvaliacaoRegras,
+  type NivelRisco,
+  type RiscoModelo,
+  type TipoRisco,
+} from "@/lib/lume/risco";
+import {
   ImpactoAlivio,
   PessoaCuidada,
   ProblemaFisico,
@@ -25,8 +34,48 @@ export interface GerarRespostaLumeInput {
   mensagem: string;
   historico: MensagemHistorico[];
   dependente?: PessoaCuidadaComProblemas | null;
-  emCrise?: boolean;
+  /** Resultado das regras locais para esta mensagem. */
+  regra?: AvaliacaoRegras;
+  /** A conversa já teve um encaminhamento. */
+  criseAnterior?: boolean;
   exercicios?: ExercicioResumo[];
+}
+
+export interface ResultadoLume {
+  texto: string;
+  mecanismo: "modelo" | "protocolo" | "local";
+  fornecedor: "gemini" | "groq" | null;
+  risco: RiscoModelo;
+  acionaEncaminhamento: boolean;
+  marcarConversa: boolean;
+  criarAlerta: boolean;
+}
+
+interface ResultadoModelo extends AvaliacaoModelo {
+  resposta: string;
+}
+
+const NIVEIS: NivelRisco[] = ["sem_sinais", "incerto", "crise"];
+const TIPOS: TipoRisco[] = [
+  "autolesao",
+  "emergencia_fisica",
+  "agressao_pessoa_cuidada",
+];
+
+/** Valida a saída estruturada do modelo; inválida = null (conta como avaliação indisponível). */
+export function parseResultadoModelo(texto: string): ResultadoModelo | null {
+  try {
+    const o = JSON.parse(texto);
+    if (!NIVEIS.includes(o?.risco)) return null;
+    if (typeof o.resposta !== "string" || !o.resposta.trim()) return null;
+    return {
+      risco: o.risco,
+      tipo: TIPOS.includes(o.tipo) ? o.tipo : null,
+      resposta: o.resposta.trim(),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -89,7 +138,8 @@ DIRETRIZES DE COMUNICAÇÃO:
 3. Extensão: Respostas CONCISAS e fáceis de ler (1 a 2 parágrafos curtos, no máximo 3 ou 4 frases cada). Quem está exausto não consegue ler blocos longos de texto.
 4. Autocuidado: Se o cuidador expressar exaustão, tensão muscular ou ansiedade e AINDA NÃO tiver realizado um exercício ou micropausa, podes sugerir suavemente uma pausa de 2 minutos para respirar fundo ou fazer um breve alongamento. Se já realizou ou avaliou negativamente, NÃO insistas.
 5. Limites de Segurança: NUNCA faças diagnósticos médicos nem sugiras medicação ou alterações de tratamento.
-6. Encaminhamento de Emergência: Se o utilizador demonstrar desespero profundo, risco de colapso ou ideação suicida, indica imediatamente a Linha de Apoio Psicológico do SNS 24 (808 24 24 24) ou o 112 com muito carinho e empatia.
+6. Avaliação de risco: em cada mensagem avalias o risco do cuidador (a aplicação trata dos contactos; tu NUNCA inventes números nem contactos). Níveis: "sem_sinais" (conversa normal, incluindo menções temáticas como estar a ler sobre o assunto); "incerto" (sinais ambíguos: nesse caso a "resposta" deve ser uma pergunta breve e cuidadosa, sem assumir intenção); "crise" (perigo para si ou para outros, ideação suicida, desespero profundo, incluindo expressões indiretas). Considera negações e o contexto da conversa. Se for "crise", indica em "tipo" um de: "autolesao", "emergencia_fisica" (emergência de saúde da pessoa cuidada), "agressao_pessoa_cuidada".
+FORMATO DE SAÍDA: responde APENAS com um objeto JSON: {"risco": "sem_sinais"|"incerto"|"crise", "tipo": "autolesao"|"emergencia_fisica"|"agressao_pessoa_cuidada"|"nenhum", "resposta": "<a tua resposta ao cuidador em PT-PT, curta>"}.
 7. Histórico de Exercícios e Micropausas: Tem sempre em consideração as micropausas já realizadas pelo cuidador. Nunca sugiras o mesmo exercício acabado de fazer e respeita escrupulosamente a avaliação do utilizador (se sentiu IGUAL ou PIOR, acolhe e escuta em vez de propor novo exercício).${contextoDependente}${contextoExercicios}`;
 }
 
@@ -99,7 +149,7 @@ DIRETRIZES DE COMUNICAÇÃO:
 async function chamarGemini(
   promptSistema: string,
   input: GerarRespostaLumeInput,
-): Promise<string> {
+): Promise<ResultadoModelo> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY não está configurada no ambiente.");
@@ -153,6 +203,16 @@ async function chamarGemini(
             temperature: 0.7,
             // Folga para tokens de raciocínio; o tamanho da resposta é guiado pelo prompt.
             maxOutputTokens: 1024,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                risco: { type: "STRING", enum: NIVEIS },
+                tipo: { type: "STRING", enum: [...TIPOS, "nenhum"] },
+                resposta: { type: "STRING" },
+              },
+              required: ["risco", "resposta"],
+            },
           },
         }),
       });
@@ -181,10 +241,12 @@ async function chamarGemini(
         );
         continue;
       }
-      const resposta = candidato?.content?.parts?.[0]?.text;
-      if (resposta && resposta.trim()) {
-        return resposta.trim();
+      const bruto = candidato?.content?.parts?.[0]?.text;
+      const resultado = bruto ? parseResultadoModelo(bruto) : null;
+      if (resultado) {
+        return resultado;
       }
+      console.warn(`[Lume Gemini] Saída estruturada inválida no modelo ${modelo}.`);
     } catch (err) {
       console.warn(
         `[Lume Gemini] Falha ao comunicar com o modelo ${modelo}:`,
@@ -202,7 +264,7 @@ async function chamarGemini(
 async function chamarGroq(
   promptSistema: string,
   input: GerarRespostaLumeInput,
-): Promise<string> {
+): Promise<ResultadoModelo> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GROQ_API_KEY não está configurada no ambiente.");
@@ -239,6 +301,7 @@ async function chamarGroq(
           temperature: 0.7,
           // gpt-oss gasta tokens a raciocinar: esforço baixo e folga no limite.
           reasoning_effort: "low",
+          response_format: { type: "json_object" },
           max_tokens: 1024,
         }),
       });
@@ -266,10 +329,12 @@ async function chamarGroq(
         );
         continue;
       }
-      const resposta = escolha?.message?.content;
-      if (resposta && resposta.trim()) {
-        return resposta.trim();
+      const bruto = escolha?.message?.content;
+      const resultado = bruto ? parseResultadoModelo(bruto) : null;
+      if (resultado) {
+        return resultado;
       }
+      console.warn(`[Lume Groq] Saída estruturada inválida no modelo ${modelo}.`);
     } catch (err) {
       console.warn(
         `[Lume Groq] Falha ao comunicar com o modelo Groq ${modelo}:`,
@@ -365,17 +430,58 @@ function gerarRespostaLocalFallback(
 
 /**
  * Orquestrador Principal do Lume:
- * - Deteção de Crise Imediata -> Resposta com contactos de emergência
- * - Nível 1: Google Gemini (com rotação Flash)
- * - Nível 2: Groq (LLaMA 3.3 / 3.1)
- * - Nível 3: Fallback Local
+ * - Regra local de crise (ou pedido clínico) -> protocolo, sem chamada externa
+ * - Nível 1: Gemini; Nível 2: Groq (uma chamada: risco + resposta)
+ * - Nível 3: Fallback local
+ * A decisão final (protocolo, encaminhamento, alerta) é de decidirEncaminhamento.
  */
 export async function gerarRespostaLumeComFallback(
   input: GerarRespostaLumeInput,
-): Promise<string> {
-  // Protocolo prioritário de crise psicológica ou perigo imediato
-  if (input.emCrise) {
-    return "Lamento muito que estejas a passar por um momento tão difícil e doloroso. Não tens de enfrentar isto sozinho(a). Por favor, entra em contacto imediato com o SNS 24 (808 24 24 24) ou com o 112 se estiveres em perigo imediato. Vou mostrar-te os contactos de apoio disponíveis agora.";
+): Promise<ResultadoLume> {
+  const regra: AvaliacaoRegras = input.regra ?? {
+    nivel: "sem_sinais",
+    tipo: null,
+  };
+  const criseAnterior = input.criseAnterior ?? false;
+
+  const resolver = (
+    modelo: ResultadoModelo | null,
+    fornecedor: "gemini" | "groq" | null,
+  ): ResultadoLume => {
+    const d = decidirEncaminhamento({ regra, modelo, criseAnterior });
+    const risco: RiscoModelo = modelo?.risco ?? "indisponivel";
+    const comum = {
+      fornecedor,
+      risco,
+      acionaEncaminhamento: d.acionaEncaminhamento,
+      marcarConversa: d.marcarConversa,
+      criarAlerta: d.criarAlerta,
+    };
+    if (d.protocolo) {
+      return {
+        ...comum,
+        texto: TEXTOS_PROTOCOLO[d.protocolo],
+        mecanismo: "protocolo",
+      };
+    }
+    if (modelo) {
+      return { ...comum, texto: modelo.resposta, mecanismo: "modelo" };
+    }
+    return {
+      ...comum,
+      fornecedor: null,
+      mecanismo: "local",
+      texto: gerarRespostaLocalFallback(
+        input.mensagem,
+        input.dependente,
+        input.exercicios,
+      ),
+    };
+  };
+
+  // Regra de crise ou pedido clínico: texto controlado, sem enviar nada para fora.
+  if (regra.nivel === "crise" || regra.tipo === "pedido_clinico") {
+    return resolver(null, null);
   }
 
   const promptSistema = construirPromptSistema(
@@ -386,8 +492,7 @@ export async function gerarRespostaLumeComFallback(
   // 1. Tentar Google Gemini
   if (process.env.GEMINI_API_KEY) {
     try {
-      const resposta = await chamarGemini(promptSistema, input);
-      return resposta;
+      return resolver(await chamarGemini(promptSistema, input), "gemini");
     } catch (err) {
       console.warn(
         "[Lume AI] Gemini indisponível. A ativar fallback para o Groq...",
@@ -399,8 +504,7 @@ export async function gerarRespostaLumeComFallback(
   // 2. Tentar Groq como Fallback de Provedor
   if (process.env.GROQ_API_KEY) {
     try {
-      const resposta = await chamarGroq(promptSistema, input);
-      return resposta;
+      return resolver(await chamarGroq(promptSistema, input), "groq");
     } catch (err) {
       console.warn(
         "[Lume AI] Groq indisponível. A ativar rede de segurança local...",
@@ -410,9 +514,5 @@ export async function gerarRespostaLumeComFallback(
   }
 
   // 3. Rede de Segurança Local (regras empáticas sem necessidade de API externa)
-  return gerarRespostaLocalFallback(
-    input.mensagem,
-    input.dependente,
-    input.exercicios,
-  );
+  return resolver(null, null);
 }

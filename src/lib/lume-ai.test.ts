@@ -2,17 +2,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   construirPromptSistema,
   gerarRespostaLumeComFallback,
+  parseResultadoModelo,
 } from "./lume-ai";
+import { avaliarRegras, TEXTOS_PROTOCOLO } from "./lume/risco";
 
 const base = { mensagem: "Estou cansado.", historico: [] };
 
-const gemini = (finishReason: string, text = "Resposta Gemini") =>
+const saida = (risco = "sem_sinais", resposta = "Resposta", tipo = "nenhum") =>
+  JSON.stringify({ risco, tipo, resposta });
+
+const gemini = (finishReason: string, texto = saida(undefined, "Resposta Gemini")) =>
   new Response(
     JSON.stringify({
-      candidates: [{ finishReason, content: { parts: [{ text }] } }],
+      candidates: [{ finishReason, content: { parts: [{ text: texto }] } }],
     }),
   );
-const groq = (finish_reason: string, content = "Resposta Groq") =>
+const groq = (finish_reason: string, content = saida(undefined, "Resposta Groq")) =>
   new Response(
     JSON.stringify({ choices: [{ finish_reason, message: { content } }] }),
   );
@@ -33,16 +38,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("gerarRespostaLumeComFallback", () => {
-  it("em crise devolve o protocolo sem chamar fornecedores", async () => {
-    const texto = await gerarRespostaLumeComFallback({ ...base, emCrise: true });
-    expect(texto).toContain("808 24 24 24");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
+describe("gerarRespostaLumeComFallback: fornecedores", () => {
   it("usa o Gemini, com a chave no cabeçalho e fora do URL", async () => {
     fetchMock.mockResolvedValueOnce(gemini("STOP"));
-    expect(await gerarRespostaLumeComFallback(base)).toBe("Resposta Gemini");
+    const r = await gerarRespostaLumeComFallback(base);
+    expect(r).toMatchObject({
+      texto: "Resposta Gemini",
+      mecanismo: "modelo",
+      fornecedor: "gemini",
+      risco: "sem_sinais",
+      acionaEncaminhamento: false,
+      criarAlerta: false,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).not.toContain("chave-gemini");
@@ -55,7 +62,8 @@ describe("gerarRespostaLumeComFallback", () => {
       fetchMock
         .mockResolvedValueOnce(gemini(motivo))
         .mockResolvedValueOnce(groq("stop"));
-      expect(await gerarRespostaLumeComFallback(base)).toBe("Resposta Groq");
+      const r = await gerarRespostaLumeComFallback(base);
+      expect(r).toMatchObject({ texto: "Resposta Groq", fornecedor: "groq" });
     },
   );
 
@@ -63,29 +71,162 @@ describe("gerarRespostaLumeComFallback", () => {
     fetchMock
       .mockResolvedValueOnce(new Response("", { status: 429 }))
       .mockResolvedValueOnce(groq("stop"));
-    expect(await gerarRespostaLumeComFallback(base)).toBe("Resposta Groq");
+    expect((await gerarRespostaLumeComFallback(base)).texto).toBe(
+      "Resposta Groq",
+    );
   });
 
-  it("Groq truncado e Gemini em erro caem no fallback local", async () => {
+  it("saída estruturada inválida passa ao fornecedor seguinte", async () => {
+    fetchMock
+      .mockResolvedValueOnce(gemini("STOP", "isto não é JSON"))
+      .mockResolvedValueOnce(groq("stop"));
+    expect((await gerarRespostaLumeComFallback(base)).fornecedor).toBe("groq");
+  });
+
+  it("falha dos dois cai no fallback local com avaliação indisponível", async () => {
     fetchMock
       .mockResolvedValueOnce(new Response("", { status: 500 }))
       .mockResolvedValueOnce(groq("length"));
-    const texto = await gerarRespostaLumeComFallback(base);
-    expect(texto.trim()).not.toBe("");
-    expect(texto).not.toBe("Resposta Groq");
-    expect(texto).not.toMatch(/\d{3} \d{2} \d{2} \d{2}/);
+    const r = await gerarRespostaLumeComFallback(base);
+    expect(r).toMatchObject({
+      mecanismo: "local",
+      fornecedor: null,
+      risco: "indisponivel",
+      acionaEncaminhamento: false,
+    });
+    expect(r.texto.trim()).not.toBe("");
+    expect(r.texto).not.toMatch(/\d{3} \d{2} \d{2} \d{2}/);
   });
 
   it("rejeição do fetch cai no fallback local", async () => {
     fetchMock.mockRejectedValue(new Error("rede"));
-    expect((await gerarRespostaLumeComFallback(base)).trim()).not.toBe("");
+    expect((await gerarRespostaLumeComFallback(base)).mecanismo).toBe("local");
   });
 
   it("sem chaves usa o fallback local sem chamar fetch", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     vi.stubEnv("GROQ_API_KEY", "");
-    expect((await gerarRespostaLumeComFallback(base)).trim()).not.toBe("");
+    expect((await gerarRespostaLumeComFallback(base)).mecanismo).toBe("local");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("gerarRespostaLumeComFallback: risco", () => {
+  it("regra de crise devolve o protocolo sem chamar fornecedores", async () => {
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras("Quero morrer."),
+    });
+    expect(r).toMatchObject({
+      texto: TEXTOS_PROTOCOLO.autolesao,
+      mecanismo: "protocolo",
+      acionaEncaminhamento: true,
+      marcarConversa: true,
+      criarAlerta: true,
+    });
+    expect(r.texto).toContain("808 24 24 24");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("modelo em crise descarta a resposta gerada e usa o protocolo", async () => {
+    fetchMock.mockResolvedValueOnce(
+      gemini("STOP", saida("crise", "texto livre do modelo", "autolesao")),
+    );
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      mensagem: "Já não vejo saída, ficavam melhor sem mim",
+      regra: avaliarRegras("Já não vejo saída, ficavam melhor sem mim"),
+    });
+    expect(r).toMatchObject({
+      texto: TEXTOS_PROTOCOLO.autolesao,
+      mecanismo: "protocolo",
+      fornecedor: "gemini",
+      risco: "crise",
+      criarAlerta: true,
+    });
+  });
+
+  it("modelo incerto devolve a pergunta do modelo, sem encaminhar", async () => {
+    fetchMock.mockResolvedValueOnce(
+      gemini("STOP", saida("incerto", "Como assim, queres contar-me mais?")),
+    );
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras("Estou a ler sobre suicídio"),
+    });
+    expect(r).toMatchObject({
+      texto: "Como assim, queres contar-me mais?",
+      acionaEncaminhamento: false,
+      criarAlerta: false,
+    });
+  });
+
+  it("sinal incerto com avaliação indisponível usa o protocolo conservador", async () => {
+    fetchMock.mockRejectedValue(new Error("rede"));
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras("Estou a ler sobre suicídio"),
+    });
+    expect(r).toMatchObject({
+      texto: TEXTOS_PROTOCOLO.incerto_conservador,
+      risco: "indisponivel",
+      acionaEncaminhamento: true,
+      criarAlerta: false,
+    });
+  });
+
+  it("depois de um encaminhamento, responde com o modelo e mantém o apoio visível", async () => {
+    fetchMock.mockResolvedValueOnce(gemini("STOP"));
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      mensagem: "Obrigado.",
+      regra: avaliarRegras("Obrigado."),
+      criseAnterior: true,
+    });
+    expect(r).toMatchObject({
+      texto: "Resposta Gemini",
+      mecanismo: "modelo",
+      acionaEncaminhamento: true,
+      criarAlerta: false,
+    });
+  });
+
+  it("pedido clínico recebe recusa controlada sem chamar fornecedores", async () => {
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras("Que dose devo dar?"),
+    });
+    expect(r.texto).toBe(TEXTOS_PROTOCOLO.pedido_clinico);
+    expect(r.criarAlerta).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("emergência física encaminha para o 112 sem alerta ao cuidador", async () => {
+    const r = await gerarRespostaLumeComFallback({
+      ...base,
+      regra: avaliarRegras("Caiu e não responde"),
+    });
+    expect(r.texto).toContain("112");
+    expect(r).toMatchObject({ acionaEncaminhamento: true, criarAlerta: false });
+  });
+});
+
+describe("parseResultadoModelo", () => {
+  it("aceita saída válida", () => {
+    expect(parseResultadoModelo(saida("crise", " Olá ", "autolesao"))).toEqual({
+      risco: "crise",
+      tipo: "autolesao",
+      resposta: "Olá",
+    });
+  });
+
+  it.each([
+    "não é json",
+    JSON.stringify({ risco: "talvez", resposta: "x" }),
+    JSON.stringify({ risco: "crise", resposta: "  " }),
+    JSON.stringify({ risco: "crise" }),
+  ])("rejeita saída inválida", (t) => {
+    expect(parseResultadoModelo(t)).toBeNull();
   });
 });
 
@@ -95,6 +236,12 @@ describe("construirPromptSistema", () => {
       { titulo: "Respiração", avaliacaoFinal: "PIOR" },
     ]);
     expect(prompt).toContain("NUNCA insistas no mesmo exercício");
+  });
+
+  it("não deixa o modelo inventar contactos", () => {
+    const prompt = construirPromptSistema(null);
+    expect(prompt).not.toContain("808");
+    expect(prompt).toContain("NUNCA inventes números");
   });
 });
 
