@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   EXERCICIOS,
   IDS_EXERCICIOS,
+  duracaoEmMinutos,
   escolherExercicio,
   formatarExercicio,
+  separarExercicio,
 } from "./exercicios";
 import { recusouExercicios } from "./fallback";
+import { RITMO_4_6 } from "./ritmo";
 
 const ok = {
   id: "alongar-ombros-pescoco",
@@ -15,6 +18,85 @@ const ok = {
   criseAnterior: false,
   historico: [],
 };
+
+describe("tipos e estrutura", () => {
+  const por = (id: string) => EXERCICIOS.find((x) => x.id === id)!;
+
+  it("cada exercício tem a configuração do seu tipo e só dela", () => {
+    for (const e of EXERCICIOS) {
+      expect(["ritmo", "passos", "compromisso"]).toContain(e.tipo);
+      expect(Boolean(e.ritmo)).toBe(e.tipo === "ritmo");
+      expect(Boolean(e.compromisso)).toBe(e.tipo === "compromisso");
+    }
+  });
+
+  it("o ritmo da respiração é o do temporizador de micropausa", () => {
+    expect(por("respiracao-4-6").ritmo).toBe(RITMO_4_6);
+    expect(por("respiracao-4-6").ritmo!.fases.map((f) => f.segundos)).toEqual([4, 6]);
+  });
+
+  it("o alongamento tem o aviso de dor à parte e passos cronometrados", () => {
+    const e = por("alongar-ombros-pescoco");
+    expect(e.passos.filter((p) => p.aviso).map((p) => p.texto)).toEqual(["Se sentires dor, para."]);
+    expect(e.passos.filter((p) => !p.aviso && p.segundos).length).toBeGreaterThan(0);
+  });
+
+  it("o compromisso tem pergunta e sugestões", () => {
+    const c = por("respiro-10-minutos").compromisso!;
+    expect(c.pergunta).toMatch(/\?$/);
+    expect(c.sugestoes.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("os segundos, quando existem, são inteiros positivos", () => {
+    for (const p of EXERCICIOS.flatMap((e) => e.passos)) {
+      if (p.segundos !== undefined) {
+        expect(Number.isInteger(p.segundos) && p.segundos > 0).toBe(true);
+      }
+    }
+  });
+});
+
+describe("duracaoEmMinutos", () => {
+  it("lê os minutos da duração de todos os exercícios", () => {
+    for (const e of EXERCICIOS) {
+      const m = duracaoEmMinutos(e);
+      expect(Number.isInteger(m) && m >= 1 && m <= 5).toBe(true);
+    }
+    expect(duracaoEmMinutos(EXERCICIOS[0])).toBe(1);
+  });
+
+  it("recorre a 2 minutos se a duração não for legível", () => {
+    expect(duracaoEmMinutos({ ...EXERCICIOS[0], duracao: "um instante" })).toBe(2);
+  });
+});
+
+describe("separarExercicio", () => {
+  it("é o inverso de juntar a resposta ao exercício, para todos os exercícios", () => {
+    for (const e of EXERCICIOS) {
+      const conteudo = `Se te apetecer, aqui fica um exercício curto.\n\n${formatarExercicio(e)}`;
+      expect(separarExercicio(conteudo)).toEqual({
+        texto: "Se te apetecer, aqui fica um exercício curto.",
+        exercicio: e,
+      });
+    }
+  });
+
+  it("mensagens sem exercício, ou com o texto alterado, ficam intactas", () => {
+    expect(separarExercicio("Olá, como estás?")).toEqual({
+      texto: "Olá, como estás?",
+      exercicio: null,
+    });
+    const e = EXERCICIOS[0];
+    const alterado = `Resposta.\n\n${formatarExercicio(e)}`.replace("Senta-te", "Senta-se");
+    expect(separarExercicio(alterado)).toEqual({ texto: alterado, exercicio: null });
+  });
+
+  it("só reconhece o exercício no fim da mensagem", () => {
+    const e = EXERCICIOS[0];
+    const conteudo = `${formatarExercicio(e)}\n\nE depois disto, como te sentes?`;
+    expect(separarExercicio(conteudo).exercicio).toBeNull();
+  });
+});
 
 describe("biblioteca", () => {
   it("ids únicos, 3 a 5 passos e sem contactos nem medicação", () => {
@@ -28,13 +110,13 @@ describe("biblioteca", () => {
 
   it("os alongamentos avisam para parar se houver dor", () => {
     const e = EXERCICIOS.find((x) => x.id === "alongar-ombros-pescoco")!;
-    expect(e.passos.join(" ")).toMatch(/dor, para/);
+    expect(e.passos.map((p) => p.texto).join(" ")).toMatch(/dor, para/);
   });
 
   it("formata em texto simples, numerado", () => {
     const e = EXERCICIOS[0];
     expect(formatarExercicio(e)).toBe(
-      `${e.titulo} (${e.duracao})\n1. ${e.passos[0]}\n2. ${e.passos[1]}\n3. ${e.passos[2]}\n4. ${e.passos[3]}`,
+      `${e.titulo} (${e.duracao})\n1. ${e.passos[0].texto}\n2. ${e.passos[1].texto}\n3. ${e.passos[2].texto}\n4. ${e.passos[3].texto}`,
     );
   });
 });
