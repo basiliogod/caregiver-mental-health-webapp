@@ -87,6 +87,20 @@ Usado quando os fornecedores falham ou não há chaves (`src/lib/lume/fallback.t
 
 Se nenhuma intenção é reconhecida e a última micropausa foi `IGUAL`/`PIOR`, valida-se a frustração. Cada intenção tem 2 a 3 variantes, escolhidas pelo número de respostas do assistente já dadas. Os textos não usam certezas emocionais («compreendo perfeitamente»), diagnósticos, medicação nem contactos. A resposta HTTP inclui `mecanismo`; quando é `local`, a interface mostra uma indicação discreta de disponibilidade limitada (não persistida).
 
+## Memória
+
+Implementação: `src/lib/lume/memoria.ts` (regras), `src/repositories/memoria.repository.ts`, rotas em `/api/chat/memoria` e página `/lume/memoria`. Texto informativo, retenção e limites **a validar por especialista e pela instituição** antes de dados reais.
+
+- **Adesão:** desativada por defeito. O cuidador ativa e desativa em `/lume/memoria`; desativar suspende leitura e escrita sem apagar. A informação mostrada tem versão (`VERSAO_INFORMACAO`). `consentimentoAnonimizacao` não é reutilizado.
+- **O que se guarda:** preferências, recusas, estratégias que ajudaram ou não, factos práticos, e a experiência declarada numa micropausa («Micropausa "X": ajudou / não fez diferença / fez sentir pior»). Cada item tem categoria, texto (até 200 caracteres), origem (extraída ou editada), âmbito (geral ou pessoa cuidada), conversa e mensagem de origem.
+- **Criação:** a mesma chamada ao modelo pode propor até 2 factos por mensagem, cada um com uma citação literal da mensagem do cuidador (já redigida). A aplicação rejeita citações ausentes, categorias inválidas, textos clínicos (lista simples de termos, não é um filtro clínico) e duplicados. Nunca se guarda em encaminhamento ou acompanhamento, com risco incerto, com protocolo, nem quando o mecanismo é local.
+- **Uso:** até 12 memórias por pedido (gerais mais as da pessoa escolhida, mais recentes primeiro) vão no bloco de dados, redigidas como o resto do texto. O fallback local trata uma recusa guardada sobre exercícios como recusa persistente.
+- **Controlo do cuidador:** consultar, editar (passa a «editada» e renova o prazo), apagar, apagar tudo e desativar. Todas as operações filtram pelo cuidador autenticado.
+- **Retenção:** 90 dias após criação ou edição (a leitura não renova); as expiradas são apagadas quando se lê, sem tarefa agendada. Limite de 50 por conta (não apaga nada em silêncio).
+- **Apagamento em cascata:** conta, pessoa cuidada, conversa e mensagem de origem.
+- **Fronteira:** apagar aqui não apaga o que os fornecedores externos já tenham tratado.
+- **Fora desta versão:** resumo da conversa, resolução de factos contraditórios, invalidação de resultados tardios quando a memória é editada durante uma geração (só se confirma, na gravação, que a adesão continua ativa), limpeza agendada, memória por pessoa cuidada gerida em separado.
+
 ## Limitações conhecidas
 
 - As expressões regulares não cobrem todas as formas de dizer; o modelo cobre parte do resto, mas não é fiável nem validado clinicamente.
