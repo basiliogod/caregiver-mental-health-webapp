@@ -7,10 +7,17 @@ import { gerarRespostaLumeComFallback } from "@/lib/lume-ai";
 import { avaliarRegras } from "@/lib/lume/risco";
 import { AdminRepository } from "@/repositories/admin.repository";
 import { MemoriaRepository } from "@/repositories/memoria.repository";
+import { criarLimitador } from "@/lib/lume/limite";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
+
+// Dá folga ao prazo de 18 s do trabalho externo (ver lume-ai.ts).
+export const maxDuration = 30;
+
+const MAX_MENSAGEM = 4000;
+const limitador = criarLimitador({ porMinuto: 6, porDia: 100 });
 
 /**
  * POST /api/chat/conversas/[id]/mensagens
@@ -30,6 +37,14 @@ export async function POST(request: Request, context: RouteContext) {
     if (!conteudo || typeof conteudo !== "string" || conteudo.trim() === "") {
       return NextResponse.json(
         { error: "A mensagem não pode estar vazia." },
+        { status: 400 },
+      );
+    }
+
+    // O maxLength da interface não protege o servidor: custo e quota dependem deste limite.
+    if (conteudo.length > MAX_MENSAGEM) {
+      return NextResponse.json(
+        { error: `A mensagem não pode ter mais de ${MAX_MENSAGEM} caracteres.` },
         { status: 400 },
       );
     }
@@ -54,6 +69,20 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    // Limite por conta (a demonstração tem quotas gratuitas limitadas).
+    const limite = limitador.verificar(cuidador.id);
+    if (!limite.permitido) {
+      return NextResponse.json(
+        {
+          error:
+            limite.motivo === "minuto"
+              ? "Estás a enviar mensagens muito depressa. Espera um minuto e tenta outra vez."
+              : "Atingiste o limite diário de mensagens da demonstração. Volta amanhã.",
+        },
+        { status: 429 },
+      );
+    }
+
     // Memória (só com adesão). Uma falha ao ler nunca impede a conversa.
     let memoria: { ativa: boolean; itens: Array<{ categoria: string; texto: string }> } =
       { ativa: false, itens: [] };
@@ -75,7 +104,9 @@ export async function POST(request: Request, context: RouteContext) {
 
     // Gerar primeiro: a decisão de risco (regras + modelo) marca ambas as mensagens,
     // e uma falha na geração não deixa a mensagem do utilizador sem resposta.
+    const inicio = Date.now();
     const resultado = await gerarRespostaLumeComFallback({
+      signal: request.signal,
       memoria,
       mensagem: conteudo,
       historico: conversa.mensagens,
@@ -88,6 +119,11 @@ export async function POST(request: Request, context: RouteContext) {
       criseAnterior: conversa.contemAlertaCrise,
       exercicios: conversa.exercicios,
     });
+
+    // Registo operacional sem conteúdo nem identificadores.
+    console.info(
+      `[Lume] mecanismo=${resultado.mecanismo} fornecedor=${resultado.fornecedor ?? "-"} risco=${resultado.risco} encaminhamento=${resultado.acionaEncaminhamento} duracaoMs=${Date.now() - inicio}`,
+    );
 
     const mensagemUtilizador = await ChatRepository.addMensagem(
       {
