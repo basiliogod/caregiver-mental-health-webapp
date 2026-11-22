@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { OrigemMemoria } from "@/generated/prisma/client";
+import { CategoriaMemoria, OrigemMemoria } from "@/generated/prisma/client";
 import {
+  DIAS_ASSUNTO_EM_ABERTO,
   MAX_MEMORIAS_CONTA,
   VERSAO_INFORMACAO,
   calcularExpiracao,
@@ -78,6 +79,30 @@ export class MemoriaRepository {
       await this.listar(cuidadorId),
       pessoaCuidadaId,
     );
+  }
+
+  /**
+   * Assunto em aberto mais recente (últimos 7 dias, geral ou da pessoa escolhida), se a memória
+   * estiver ativa. Não apaga: quem o usa apaga-o depois de abrir a conversa.
+   */
+  static async encontrarAssuntoEmAberto(
+    cuidadorId: string,
+    pessoaCuidadaId: string | null,
+  ) {
+    const { ativa } = await this.obterPreferencias(cuidadorId);
+    if (!ativa) return null;
+    const desde = new Date(Date.now() - DIAS_ASSUNTO_EM_ABERTO * 24 * 60 * 60 * 1000);
+    return prisma.memoriaLume.findFirst({
+      where: {
+        cuidadorId,
+        categoria: CategoriaMemoria.ASSUNTO_EM_ABERTO,
+        expiraEm: { gt: new Date() },
+        atualizadoEm: { gte: desde },
+        OR: [{ pessoaCuidadaId: null }, { pessoaCuidadaId }],
+      },
+      orderBy: { atualizadoEm: "desc" },
+      select: { id: true, texto: true },
+    });
   }
 
   /**

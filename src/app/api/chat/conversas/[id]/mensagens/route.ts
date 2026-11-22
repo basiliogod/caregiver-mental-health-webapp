@@ -8,6 +8,7 @@ import { avaliarRegras } from "@/lib/lume/risco";
 import { AdminRepository } from "@/repositories/admin.repository";
 import { MemoriaRepository } from "@/repositories/memoria.repository";
 import { criarLimitador } from "@/lib/lume/limite";
+import { prepararContexto } from "@/lib/lume/resumo";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -104,12 +105,18 @@ export async function POST(request: Request, context: RouteContext) {
 
     // Gerar primeiro: a decisão de risco (regras + modelo) marca ambas as mensagens,
     // e uma falha na geração não deixa a mensagem do utilizador sem resposta.
+    // Janela das últimas mensagens mais o resumo do que ficou para trás (conversas longas).
+    const contexto = prepararContexto(conversa.mensagens, conversa.resumoAte);
+
     const inicio = Date.now();
     const resultado = await gerarRespostaLumeComFallback({
       signal: request.signal,
       memoria,
       mensagem: conteudo,
-      historico: conversa.mensagens,
+      historico: contexto.historico,
+      historicoCompleto: conversa.mensagens,
+      resumo: conversa.resumo,
+      paraResumir: contexto.paraResumir,
       dependente: conversa.pessoaCuidada,
       nomesConhecidos: [
         { nome: conversa.pessoaCuidada?.nome, etiqueta: "[pessoa cuidada]" },
@@ -141,6 +148,15 @@ export async function POST(request: Request, context: RouteContext) {
       remetente: TipoRemetente.ASSISTENTE,
       acionaEncaminhamento: resultado.acionaEncaminhamento,
     });
+
+    // Resumo atualizado (se foi pedido e veio válido); se falhar, tenta-se na mensagem seguinte.
+    if (resultado.resumoNovo && contexto.novoResumoAte !== null) {
+      await ChatRepository.guardarResumo(
+        id,
+        resultado.resumoNovo,
+        contexto.novoResumoAte,
+      ).catch((err) => console.error("Erro ao guardar o resumo da conversa:", err));
+    }
 
     // Factos explícitos já validados; uma falha de memória não bloqueia a resposta.
     if (resultado.memoriasPropostas.length > 0) {

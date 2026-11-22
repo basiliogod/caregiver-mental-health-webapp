@@ -26,6 +26,21 @@ export interface CreateMensagemInput {
 
 export class ChatRepository {
   /**
+   * Guarda o resumo das mensagens que já saíram da janela enviada ao modelo e quantas cobre.
+   * O resumo é dado derivado da conversa: apaga-se com ela.
+   */
+  static async guardarResumo(
+    conversaId: string,
+    resumo: string,
+    resumoAte: number,
+  ) {
+    await prisma.conversa.update({
+      where: { id: conversaId },
+      data: { resumo, resumoAte },
+    });
+  }
+
+  /**
    * Vista mínima de uma conversa para o browser: sem doenças, observações nem problemas físicos.
    */
   static paraCliente(conversa: {

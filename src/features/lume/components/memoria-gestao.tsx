@@ -10,7 +10,8 @@ type Categoria =
   | "RECUSA"
   | "ESTRATEGIA_UTIL"
   | "ESTRATEGIA_NAO_UTIL"
-  | "FACTO_PRATICO";
+  | "FACTO_PRATICO"
+  | "ASSUNTO_EM_ABERTO";
 
 interface Memoria {
   id: string;
@@ -34,6 +35,7 @@ const ROTULOS: Record<Categoria, string> = {
   ESTRATEGIA_UTIL: "Ajudou",
   ESTRATEGIA_NAO_UTIL: "Não ajudou",
   FACTO_PRATICO: "Facto prático",
+  ASSUNTO_EM_ABERTO: "Assunto em aberto",
 };
 
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
@@ -154,6 +156,11 @@ export function MemoriaGestao() {
           <li>
             Não guardamos diagnósticos, interpretações nem informação de saúde, e
             nada é guardado durante uma situação de crise.
+          </li>
+          <li>
+            Os «assuntos em aberto» (por exemplo, uma consulta que se aproxima) são
+            usados uma só vez: na conversa seguinte, o Lume pergunta como correu e esse
+            assunto apaga-se.
           </li>
           <li>
             O texto das memórias é enviado, sem nomes nem contactos, aos serviços de

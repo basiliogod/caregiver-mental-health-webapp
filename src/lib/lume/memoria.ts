@@ -16,6 +16,7 @@ export const CATEGORIAS = [
   "ESTRATEGIA_UTIL",
   "ESTRATEGIA_NAO_UTIL",
   "FACTO_PRATICO",
+  "ASSUNTO_EM_ABERTO",
 ] as const;
 export type CategoriaMemoriaTipo = (typeof CATEGORIAS)[number];
 
@@ -92,6 +93,23 @@ export function selecionarParaContexto<T extends MemoriaParaContexto>(
     )
     .sort((a, b) => b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
     .slice(0, MAX_MEMORIAS_PEDIDO);
+}
+
+/** Um assunto em aberto só se retoma na conversa seguinte durante esta janela. */
+export const DIAS_ASSUNTO_EM_ABERTO = 7;
+
+/**
+ * Texto guardado (já redigido) pronto para a saudação: o marcador da pessoa cuidada passa a
+ * nome ou «a pessoa de quem cuidas»; se sobrarem outros marcadores, não se usa.
+ */
+export function textoParaSaudacao(
+  texto: string,
+  nomePessoa?: string | null,
+): string | null {
+  const t = texto
+    .replace(/\[pessoa cuidada\]/g, nomePessoa || "a pessoa de quem cuidas")
+    .trim();
+  return t.length > 0 && !t.includes("[") ? t : null;
 }
 
 const RESULTADO_MICROPAUSA = {

@@ -5,6 +5,7 @@ import {
   calcularExpiracao,
   memoriaDeMicropausa,
   selecionarParaContexto,
+  textoParaSaudacao,
   validarPropostas,
   validarTexto,
 } from "./memoria";
@@ -140,6 +141,39 @@ describe("calcularExpiracao e validarTexto", () => {
     expect(validarTexto("")).toBeNull();
     expect(validarTexto("x".repeat(201))).toBeNull();
     expect(validarTexto(5)).toBeNull();
+  });
+});
+
+describe("assuntos em aberto", () => {
+  it("validarPropostas aceita a categoria ASSUNTO_EM_ABERTO com citação literal", () => {
+    const r = validarPropostas(
+      [
+        {
+          categoria: "ASSUNTO_EM_ABERTO",
+          texto: "Consulta do pai na quinta",
+          citacao: "consulta do meu pai é na quinta",
+        },
+      ],
+      "A consulta do meu pai é na quinta, estou nervosa.",
+    );
+    expect(r).toEqual([
+      { categoria: "ASSUNTO_EM_ABERTO", texto: "Consulta do pai na quinta" },
+    ]);
+  });
+
+  it("textoParaSaudacao troca o marcador da pessoa cuidada", () => {
+    expect(textoParaSaudacao("Consulta de [pessoa cuidada] na quinta", "Maria")).toBe(
+      "Consulta de Maria na quinta",
+    );
+    expect(textoParaSaudacao("Consulta de [pessoa cuidada] na quinta")).toBe(
+      "Consulta de a pessoa de quem cuidas na quinta",
+    );
+  });
+
+  it("não usa textos com outros marcadores ou vazios", () => {
+    expect(textoParaSaudacao("Contactar [email] amanhã")).toBeNull();
+    expect(textoParaSaudacao("[cuidador] vai ao médico")).toBeNull();
+    expect(textoParaSaudacao("   ")).toBeNull();
   });
 });
 
