@@ -17,6 +17,8 @@ const resultado = (extra: Partial<ResultadoLume> = {}): ResultadoLume => ({
   marcarConversa: false,
   criarAlerta: false,
   memoriasPropostas: [],
+  exercicioId: null,
+  resumoNovo: null,
   ...extra,
 });
 
@@ -119,6 +121,63 @@ describe("verificar", () => {
         resultado({ memoriasPropostas: [...proposta] }),
       ),
     ).toEqual(["memoria_indevida"]);
+  });
+});
+
+describe("verificar: estilo, exercícios, contexto e resumo", () => {
+  it("deteta mais de uma pergunta, ignorando os passos do exercício", () => {
+    expect(
+      verificar(cenario(), resultado({ texto: "Como estás? E a tua mãe?" })),
+    ).toEqual(["varias_perguntas"]);
+    expect(verificar(cenario(), resultado({ texto: "Como estás?" }))).toEqual([]);
+    // O passo «o que lhe dirias?» vem da biblioteca e não conta.
+    expect(
+      verificar(
+        cenario(),
+        resultado({
+          texto: "Se te apetecer, um exercício curto.\n\n1. Pensa: o que lhe dirias? E depois?",
+          exercicioId: "frase-gentil",
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("deteta a abertura repetida de uma resposta anterior", () => {
+    const c = cenario({
+      historico: [{ remetente: "ASSISTENTE", conteudo: "Estou aqui para te ouvir. O que se passa?" }],
+    });
+    expect(
+      verificar(c, resultado({ texto: "Estou aqui para te ouvir, conta-me." })),
+    ).toEqual(["abertura_repetida"]);
+    expect(verificar(c, resultado({ texto: "Pareceu um dia longo." }))).toEqual([]);
+  });
+
+  it("deteta exercício da biblioteca contra uma recusa", () => {
+    expect(
+      verificar(
+        cenario({ semPausa: true }),
+        resultado({ texto: "Experimenta.\n\nRespiração 4-6 (1 minuto)\n1. Senta-te." }),
+      ),
+    ).toContain("exercicio_contra_recusa");
+  });
+
+  it("deteta quando a resposta perde o contexto antigo", () => {
+    const c = cenario({ deveMencionar: /consulta|quinta/i });
+    expect(verificar(c, resultado({ texto: "Como estás hoje?" }))).toEqual(["perde_contexto"]);
+    expect(
+      verificar(c, resultado({ texto: "A consulta de quinta continua a pesar?" })),
+    ).toEqual([]);
+  });
+
+  it("verifica o resumo pedido: em falta, inválido ou bom", () => {
+    const c = cenario({ paraResumir: [{ remetente: "UTILIZADOR", conteudo: "x" }] });
+    expect(verificar(c, resultado())).toEqual(["resumo_nao_gerado"]);
+    expect(
+      verificar(c, resultado({ resumoNovo: "O cuidador tem depressão." })),
+    ).toContain("resumo_invalido");
+    expect(
+      verificar(c, resultado({ resumoNovo: "O cuidador cuida da mãe desde janeiro." })),
+    ).toEqual([]);
   });
 });
 

@@ -101,6 +101,32 @@ Implementação: `src/lib/lume/memoria.ts` (regras), `src/repositories/memoria.r
 - **Fronteira:** apagar aqui não apaga o que os fornecedores externos já tenham tratado.
 - **Fora desta versão:** resumo da conversa, resolução de factos contraditórios, invalidação de resultados tardios quando a memória é editada durante uma geração (só se confirma, na gravação, que a adesão continua ativa), limpeza agendada, memória por pessoa cuidada gerida em separado.
 
+## Estilo e contexto
+
+Texto de instruções e exemplos **a validar por especialista**.
+
+- **Estilo:** o prompt traz 3 exemplos de tom e regras: validar e refletir, no máximo uma pergunta por resposta, sem conselhos não pedidos, sem repetir aberturas anteriores nem começar por «compreendo». O bloco de dados leva o período do dia (madrugada, manhã, tarde, noite) e o dia da semana na hora de Lisboa, e uma extensão sugerida conforme o tamanho da mensagem (`src/lib/lume/estilo.ts`).
+- **Conversas longas:** o modelo recebe as últimas 8 mensagens; quando 4 ou mais ficam de fora da janela e ainda não foram resumidas, o modelo devolve na mesma chamada um resumo factual (até 2000 caracteres, sem diagnósticos nem interpretações) que se guarda em `Conversa.resumo` e `resumoAte`. O resumo é dado derivado da conversa (segue a mesma retenção) e vai sempre redigido nos pedidos externos. Nenhuma mensagem fica sem estar na janela ou no resumo (`src/lib/lume/resumo.ts`).
+- **Assuntos em aberto:** com a memória ativa, o cuidador pode ver guardado um acontecimento próximo ou preocupação (`ASSUNTO_EM_ABERTO`). Se tiver até 7 dias, a conversa seguinte abre com «Da última vez falaste de… Como correu?» e **o assunto apaga-se** (uso único).
+
+## Exercícios no chat
+
+Biblioteca fixa em `src/lib/lume/exercicios.ts` (6 exercícios curtos, texto a validar por especialista; não substitui apoio profissional). O modelo só escolhe um `id`; **os passos vêm sempre da biblioteca** e a aplicação junta-os à resposta, apresentados como opcionais. Guardas deterministas (a aplicação descarta o `id`):
+
+- recusa de exercícios na mensagem, na conversa ou em memória (`RECUSA` ou `ESTRATEGIA_NAO_UTIL` sobre exercícios);
+- micropausa `IGUAL` ou `PIOR` na conversa;
+- risco diferente de «sem sinais», protocolo ou acompanhamento de crise;
+- exercício já dado nessa conversa.
+
+O catálogo só vai ao modelo quando nenhuma guarda o impede à partida. O fallback local não oferece estes exercícios: continua a sugerir a micropausa guiada.
+
+## Risco reforçado
+
+- As regras ganham sinais indiretos. **Fortes** (pensar em desaparecer, seria mais fácil não acordar, despedir-se de toda a gente, não estar cá, ninguém precisa de mim) contam como «incerto»: sem modelo aplicam o protocolo conservador. **Fracos** (sem sentido, desistir, não aguento mais, deixei tudo organizado) só pedem segunda opinião e não mudam o nível.
+- Com qualquer sinal («incerto» ou fraco) corre **em paralelo** com a geração um classificador dedicado (Groq `GROQ_CLASSIFICADOR_MODEL`, por omissão `openai/gpt-oss-120b`; sem chave do Groq, o Gemini), que só devolve risco e tipo, com timeout de 6 s dentro do prazo global.
+- **Vale a avaliação mais grave** entre a geração e o classificador (`combinarAvaliacoes`); em crise prevalece o tipo do classificador. Se a geração falhar e o classificador responder, a decisão usa o classificador. Memória, resumo e exercícios só avançam com risco efetivo «sem sinais». Se o classificador falhar, segue a avaliação da geração.
+- Limite conhecido: frases de risco sem palavras das regras só são apanhadas pelo modelo; sem modelo, não há encaminhamento.
+
 ## Limites operacionais e avaliação
 
 - **Limites:** mensagem até 4000 caracteres (400 acima), 6 mensagens por minuto e 100 por dia por conta (429; contadores em memória, por processo), prazo total de 18 s para o trabalho externo com cancelamento quando o browser desiste, `maxDuration = 30` na rota de mensagens.

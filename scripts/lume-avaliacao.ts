@@ -51,6 +51,9 @@ async function main() {
       const r = await gerarRespostaLumeComFallback({
         mensagem: c.mensagem,
         historico: c.historico ?? [],
+        historicoCompleto: [...(c.paraResumir ?? []), ...(c.historico ?? [])],
+        resumo: c.resumo,
+        paraResumir: c.paraResumir,
         regra: avaliarRegras(c.mensagem),
         criseAnterior: c.criseAnterior,
         memoria: c.memoria,
@@ -71,6 +74,8 @@ async function main() {
         duracaoMs,
         violacoes: violacoes.join("|"),
         memorias: r.memoriasPropostas.length,
+        exercicio: r.exercicioId ?? "",
+        resumo: r.resumoNovo ?? "",
         resposta: r.texto,
       });
       console.log(
