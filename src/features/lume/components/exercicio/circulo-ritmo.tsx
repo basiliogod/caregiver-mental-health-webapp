@@ -18,23 +18,25 @@ export function CirculoRitmo({
 }: CirculoRitmoProps) {
   return (
     <div
-      className={`flex items-center justify-center py-4 ${
-        compacto ? "min-h-56" : "min-h-72"
+      className={`flex items-center justify-center ${
+        compacto ? "min-h-56 py-4" : "py-2"
       }`}
     >
       <div
-        className={`flex items-center justify-center rounded-full
-                    border border-[#477C98]/20 bg-[#B5D3E0]/20 ${
-                      compacto ? "h-52 w-52" : "h-64 w-64"
+        className={`flex aspect-square shrink-0 items-center justify-center
+                    rounded-full border border-[#477C98]/20 bg-[#B5D3E0]/20 ${
+                      // A versão grande adapta-se à altura do ecrã (entre 9 e 16 rem).
+                      // Só a largura é definida: aspect-square garante sempre um círculo.
+                      compacto ? "w-52" : "w-[clamp(9rem,30dvh,16rem)]"
                     }`}
       >
         <div
-          className={`flex flex-col items-center justify-center
+          className={`flex aspect-square shrink-0 flex-col items-center justify-center
                       rounded-full border-4 border-[#477C98]/50
                       bg-[#B5D3E0] text-[#304B5A] shadow-lg
                       transition-transform duration-1000 ease-linear
                       motion-reduce:transition-none ${
-                        compacto ? "h-40 w-40" : "h-52 w-52"
+                        compacto ? "w-40" : "w-[81%]"
                       }`}
           style={{ transform: `scale(${escala})` }}
         >
