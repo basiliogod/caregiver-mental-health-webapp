@@ -218,6 +218,12 @@
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* No iOS, com o teclado aberto a barra fixa sobe e tapa o conteúdo: esconde-a enquanto se escreve. */
+@media (pointer: coarse) {
+  body:has(input:focus, textarea:focus, select:focus) .bottom-nav {
+    display: none;
+  }
+}
 .nav-inner {
   max-width: 1120px;
   margin: auto;

@@ -4,6 +4,7 @@ import {
   calcularFaseRitmo,
   duracaoCiclo,
   duracaoRitmo,
+  escalaDoGuia,
 } from "./ritmo";
 
 // A fórmula que o temporizador da micropausa usava antes de passar a usar este módulo.
@@ -52,6 +53,28 @@ describe("calcularFaseRitmo", () => {
     expect(calcularFaseRitmo(10, RITMO_4_6.fases).rotulo).toBe("Inspira suavemente");
     expect(calcularFaseRitmo(-5, RITMO_4_6.fases).escala).toBeCloseTo(0.88);
     expect(calcularFaseRitmo(3, [])).toEqual({ indice: -1, rotulo: "", escala: 0.88 });
+  });
+});
+
+describe("escalaDoGuia", () => {
+  const fases = RITMO_4_6.fases;
+
+  it("cresce em todos os segundos de inspiração e diminui em todos os de expiração", () => {
+    for (let s = 0; s < 10; s++) {
+      const rotulo = calcularFaseRitmo(s, fases).rotulo;
+      const inicio = s === 0 ? 0.88 : escalaDoGuia(s - 1, fases, true);
+      const alvo = escalaDoGuia(s, fases, true);
+      if (rotulo === "Inspira suavemente") expect(alvo).toBeGreaterThan(inicio);
+      else expect(alvo).toBeLessThan(inicio);
+    }
+  });
+
+  it("no 1.º segundo da expiração o círculo já diminui", () => {
+    expect(escalaDoGuia(4, fases, true)).toBeLessThan(escalaDoGuia(3, fases, true));
+  });
+
+  it("em pausa mantém a escala do segundo atual", () => {
+    expect(escalaDoGuia(3, fases, false)).toBe(calcularFaseRitmo(3, fases).escala);
   });
 });
 

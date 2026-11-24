@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { conversaExpirada } from "@/lib/lume/sessao";
 import {
   Conversa,
   ExercicioAlivio,
@@ -124,6 +125,45 @@ export class ChatRepository {
   }
 
   /**
+   * Fecha a conversa se a última mensagem (ou o início) passou o limite de inatividade.
+   * `mensagens` tem de vir por ordem cronológica, como em `findConversaWithMensagens`.
+   */
+  static async encerrarSeInativa<
+    T extends {
+      id: string;
+      ativa: boolean;
+      dataInicio: Date;
+      mensagens: { dataHoraMensagem: Date }[];
+    },
+  >(conversa: T): Promise<T> {
+    if (!conversa.ativa) return conversa;
+    const ultima =
+      conversa.mensagens[conversa.mensagens.length - 1]?.dataHoraMensagem ??
+      conversa.dataInicio;
+    if (!conversaExpirada(ultima)) return conversa;
+    await ChatRepository.encerrarConversa(conversa.id);
+    return { ...conversa, ativa: false };
+  }
+
+  /**
+   * Id da conversa ativa mais recente do cuidador, ou null se não houver ou já tiver expirado.
+   */
+  static async findConversaAtivaRecente(
+    cuidadorId: string,
+  ): Promise<{ id: string } | null> {
+    const conversa = await prisma.conversa.findFirst({
+      where: { cuidadorId, ativa: true },
+      orderBy: { dataInicio: "desc" },
+      include: {
+        mensagens: { orderBy: { dataHoraMensagem: "desc" }, take: 1 },
+      },
+    });
+    if (!conversa) return null;
+    const atual = await ChatRepository.encerrarSeInativa(conversa);
+    return atual.ativa ? { id: atual.id } : null;
+  }
+
+  /**
    * Verifica se uma conversa pertence ao cuidador autenticado
    */
   static async findConversaByIdAndCuidador(
@@ -143,6 +183,11 @@ export class ChatRepository {
     pessoaCuidadaId?: string | null,
     mensagemInicialAssistente?: string,
   ) {
+    // No máximo uma conversa ativa por cuidador: fecha as que ficaram esquecidas.
+    await prisma.conversa.updateMany({
+      where: { cuidadorId, ativa: true },
+      data: { ativa: false },
+    });
     return prisma.conversa.create({
       data: {
         cuidadorId,

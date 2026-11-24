@@ -51,22 +51,25 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     // Verificar posse e estado da conversa
-    const conversa = await ChatRepository.findConversaWithMensagens(
+    const encontrada = await ChatRepository.findConversaWithMensagens(
       id,
       cuidador.id,
     );
 
-    if (!conversa) {
+    if (!encontrada) {
       return NextResponse.json(
         { error: "Conversa não encontrada." },
         { status: 404 },
       );
     }
 
+    const conversa = await ChatRepository.encerrarSeInativa(encontrada);
+
+    // 409: o cliente distingue "conversa terminada" de um pedido inválido.
     if (!conversa.ativa) {
       return NextResponse.json(
         { error: "Esta conversa já foi encerrada. Inicie uma nova sessão." },
-        { status: 400 },
+        { status: 409 },
       );
     }
 

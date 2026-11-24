@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchParams } from "next/navigation";
 import { separarExercicio } from "@/lib/lume/exercicios";
 import { ExercicioCartao } from "./exercicio/exercicio-cartao";
@@ -61,6 +62,43 @@ export function LumeChat() {
   const [modoLimitado, setModoLimitado] = useState(false);
   const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
   const [escolha, setEscolha] = useState("");
+  const listaRef = useRef<HTMLDivElement>(null);
+  // Sem conversaId no URL, procura-se uma conversa ativa recente para retomar.
+  const [aProcurarAtiva, setAProcurarAtiva] = useState(() => !conversaId);
+
+  useEffect(() => {
+    if (conversaId) return;
+    let cancelado = false;
+
+    async function procurarAtiva() {
+      try {
+        const response = await fetch("/api/chat/conversas/ativa", { cache: "no-store" });
+        const dados = await lerResposta<{ conversaId: string | null }>(response);
+        // O efeito de conversaId carrega a conversa assim que o URL a tiver.
+        if (!cancelado && dados.conversaId) {
+          window.history.replaceState(null, "", `?conversaId=${dados.conversaId}`);
+        }
+      } catch {
+        // Sem conversa para retomar, mostra-se o ecrã inicial.
+      } finally {
+        if (!cancelado) setAProcurarAtiva(false);
+      }
+    }
+
+    void procurarAtiva();
+
+    return () => {
+      cancelado = true;
+    };
+    // Só ao abrir: depois disso o URL é gerido por iniciarConversa e "Nova conversa".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Mantém o fim da conversa visível ao enviar, receber ou abrir uma conversa.
+  useEffect(() => {
+    const el = listaRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [conversa?.mensagens.length, aCarregar]);
 
   // Pessoas cuidadas do cuidador: 0 → sem seletor; 1 → pré-selecionada; várias → escolha explícita.
   useEffect(() => {
@@ -164,6 +202,8 @@ export function LumeChat() {
       }>(response);
 
       setConversa(dados.conversa);
+      // Guarda a conversa no URL para sobreviver a um refresh (o efeito de conversaId recupera-a).
+      window.history.replaceState(null, "", `?conversaId=${dados.conversa.id}`);
 
       if (textoInicial) {
         setMensagem(textoInicial);
@@ -189,6 +229,17 @@ export function LumeChat() {
     setACarregar(true);
     setErro("");
 
+    // Mostra a mensagem logo; é substituída pela versão do servidor ou removida se falhar.
+    const idTemporario = `temp-${Date.now()}`;
+    const temporaria: Mensagem = {
+      id: idTemporario,
+      conteudo: texto,
+      remetente: "UTILIZADOR",
+      dataHoraMensagem: new Date().toISOString(),
+    };
+    setConversa({ ...conversa, mensagens: [...conversa.mensagens, temporaria] });
+    setMensagem("");
+
     try {
       const response = await fetch(
         `/api/chat/conversas/${conversa.id}/mensagens`,
@@ -202,6 +253,11 @@ export function LumeChat() {
           }),
         }
       );
+
+      // 409: a conversa terminou por inatividade; passa a mostrar-se como terminada.
+      if (response.status === 409) {
+        setConversa((anterior) => (anterior ? { ...anterior, ativa: false } : anterior));
+      }
 
       const dados = await lerResposta<{
         mensagemUtilizador: Mensagem;
@@ -222,19 +278,23 @@ export function LumeChat() {
         return {
           ...anterior,
           mensagens: [
-            ...anterior.mensagens,
+            ...anterior.mensagens.filter((m) => m.id !== idTemporario),
             dados.mensagemUtilizador,
             dados.mensagemAssistente,
           ],
         };
       });
 
-      setMensagem("");
-
       if (dados.acionaEncaminhamento) {
         setMostrarApoio(true);
       }
     } catch (error) {
+      setConversa((anterior) =>
+        anterior
+          ? { ...anterior, mensagens: anterior.mensagens.filter((m) => m.id !== idTemporario) }
+          : anterior,
+      );
+      setMensagem(texto);
       setErro(
         error instanceof Error
           ? error.message
@@ -298,7 +358,18 @@ export function LumeChat() {
 
   return (
     <section className="space-y-5">
-      {!conversa ? (
+      {(conversaId || aProcurarAtiva) && !conversa && !erro ? (
+        // A recuperar a conversa (do URL ou ativa): evita mostrar por instantes o ecrã inicial.
+        <div
+          className="space-y-3"
+          role="status"
+          aria-label="A carregar a conversa"
+        >
+          <Skeleton className="h-12 w-40" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : !conversa ? (
         <div className="space-y-4">
           <h2 className="text-lg font-semibold">
             Como te sentes hoje?
@@ -428,9 +499,12 @@ export function LumeChat() {
 
 
           <div
+            ref={listaRef}
             className="max-h-[420px] min-h-48 space-y-3
                        overflow-y-auto rounded-xl border
-                       border-border p-4"
+                       border-border p-4
+                       [scrollbar-width:thin]
+                       [scrollbar-color:var(--border)_transparent]"
             aria-live="polite"
             aria-relevant="additions"
           >
@@ -560,6 +634,7 @@ export function LumeChat() {
                 onClick={() => {
                 setConversa(null);
                 setMensagem("");
+                window.history.replaceState(null, "", window.location.pathname);
                 }}
                 className="w-full rounded-xl bg-primary
                         px-4 py-3 text-primary-foreground"
