@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useSearchParams } from "next/navigation";
 import { separarExercicio } from "@/lib/lume/exercicios";
@@ -61,6 +61,13 @@ export function LumeChat() {
   const [modoLimitado, setModoLimitado] = useState(false);
   const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
   const [escolha, setEscolha] = useState("");
+  const listaRef = useRef<HTMLDivElement>(null);
+
+  // Mantém o fim da conversa visível ao enviar, receber ou abrir uma conversa.
+  useEffect(() => {
+    const el = listaRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [conversa?.mensagens.length, aCarregar]);
 
   // Pessoas cuidadas do cuidador: 0 → sem seletor; 1 → pré-selecionada; várias → escolha explícita.
   useEffect(() => {
@@ -189,6 +196,17 @@ export function LumeChat() {
     setACarregar(true);
     setErro("");
 
+    // Mostra a mensagem logo; é substituída pela versão do servidor ou removida se falhar.
+    const idTemporario = `temp-${Date.now()}`;
+    const temporaria: Mensagem = {
+      id: idTemporario,
+      conteudo: texto,
+      remetente: "UTILIZADOR",
+      dataHoraMensagem: new Date().toISOString(),
+    };
+    setConversa({ ...conversa, mensagens: [...conversa.mensagens, temporaria] });
+    setMensagem("");
+
     try {
       const response = await fetch(
         `/api/chat/conversas/${conversa.id}/mensagens`,
@@ -222,19 +240,23 @@ export function LumeChat() {
         return {
           ...anterior,
           mensagens: [
-            ...anterior.mensagens,
+            ...anterior.mensagens.filter((m) => m.id !== idTemporario),
             dados.mensagemUtilizador,
             dados.mensagemAssistente,
           ],
         };
       });
 
-      setMensagem("");
-
       if (dados.acionaEncaminhamento) {
         setMostrarApoio(true);
       }
     } catch (error) {
+      setConversa((anterior) =>
+        anterior
+          ? { ...anterior, mensagens: anterior.mensagens.filter((m) => m.id !== idTemporario) }
+          : anterior,
+      );
+      setMensagem(texto);
       setErro(
         error instanceof Error
           ? error.message
@@ -428,9 +450,12 @@ export function LumeChat() {
 
 
           <div
+            ref={listaRef}
             className="max-h-[420px] min-h-48 space-y-3
                        overflow-y-auto rounded-xl border
-                       border-border p-4"
+                       border-border p-4
+                       [scrollbar-width:thin]
+                       [scrollbar-color:var(--border)_transparent]"
             aria-live="polite"
             aria-relevant="additions"
           >
