@@ -108,6 +108,7 @@ export async function executarSeed(
         alertas: await db.alertaRiscoCuidador.count(),
       };
     },
-    { timeout: 120_000, maxWait: 10_000 },
+    // shortcut: 10 min porque o seed faz milhares de queries sequenciais e, contra uma BD remota (ex.: Neon), a latência ultrapassa os 2 min; reduzir se o seed passar a usar inserções em lote.
+    { timeout: 600_000, maxWait: 10_000 },
   );
 }
