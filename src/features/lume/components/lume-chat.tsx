@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchParams } from "next/navigation";
 import { separarExercicio } from "@/lib/lume/exercicios";
 import { ExercicioCartao } from "./exercicio/exercicio-cartao";
@@ -322,7 +323,18 @@ export function LumeChat() {
 
   return (
     <section className="space-y-5">
-      {!conversa ? (
+      {conversaId && !conversa && !erro ? (
+        // A recuperar a conversa do URL: evita mostrar por instantes o ecrã inicial.
+        <div
+          className="space-y-3"
+          role="status"
+          aria-label="A carregar a conversa"
+        >
+          <Skeleton className="h-12 w-40" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : !conversa ? (
         <div className="space-y-4">
           <h2 className="text-lg font-semibold">
             Como te sentes hoje?
