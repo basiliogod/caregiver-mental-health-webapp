@@ -18,17 +18,20 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    const conversa = await ChatRepository.findConversaWithMensagens(
+    const encontrada = await ChatRepository.findConversaWithMensagens(
       id,
       session.userId
     );
 
-    if (!conversa) {
+    if (!encontrada) {
       return NextResponse.json(
         { error: "Conversa não encontrada." },
         { status: 404 }
       );
     }
+
+    // Uma conversa parada há muito tempo é dada como terminada ao ser aberta.
+    const conversa = await ChatRepository.encerrarSeInativa(encontrada);
 
     return NextResponse.json(
       { conversa: ChatRepository.paraCliente(conversa) },
