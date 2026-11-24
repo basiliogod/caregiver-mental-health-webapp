@@ -63,6 +63,36 @@ export function LumeChat() {
   const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
   const [escolha, setEscolha] = useState("");
   const listaRef = useRef<HTMLDivElement>(null);
+  // Sem conversaId no URL, procura-se uma conversa ativa recente para retomar.
+  const [aProcurarAtiva, setAProcurarAtiva] = useState(() => !conversaId);
+
+  useEffect(() => {
+    if (conversaId) return;
+    let cancelado = false;
+
+    async function procurarAtiva() {
+      try {
+        const response = await fetch("/api/chat/conversas/ativa", { cache: "no-store" });
+        const dados = await lerResposta<{ conversaId: string | null }>(response);
+        // O efeito de conversaId carrega a conversa assim que o URL a tiver.
+        if (!cancelado && dados.conversaId) {
+          window.history.replaceState(null, "", `?conversaId=${dados.conversaId}`);
+        }
+      } catch {
+        // Sem conversa para retomar, mostra-se o ecrã inicial.
+      } finally {
+        if (!cancelado) setAProcurarAtiva(false);
+      }
+    }
+
+    void procurarAtiva();
+
+    return () => {
+      cancelado = true;
+    };
+    // Só ao abrir: depois disso o URL é gerido por iniciarConversa e "Nova conversa".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Mantém o fim da conversa visível ao enviar, receber ou abrir uma conversa.
   useEffect(() => {
@@ -224,6 +254,11 @@ export function LumeChat() {
         }
       );
 
+      // 409: a conversa terminou por inatividade; passa a mostrar-se como terminada.
+      if (response.status === 409) {
+        setConversa((anterior) => (anterior ? { ...anterior, ativa: false } : anterior));
+      }
+
       const dados = await lerResposta<{
         mensagemUtilizador: Mensagem;
         mensagemAssistente: Mensagem;
@@ -323,8 +358,8 @@ export function LumeChat() {
 
   return (
     <section className="space-y-5">
-      {conversaId && !conversa && !erro ? (
-        // A recuperar a conversa do URL: evita mostrar por instantes o ecrã inicial.
+      {(conversaId || aProcurarAtiva) && !conversa && !erro ? (
+        // A recuperar a conversa (do URL ou ativa): evita mostrar por instantes o ecrã inicial.
         <div
           className="space-y-3"
           role="status"
