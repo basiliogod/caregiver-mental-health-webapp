@@ -3,6 +3,7 @@
 import {
   calcularFaseRitmo,
   duracaoCiclo,
+  escalaDoGuia,
   duracaoRitmo,
   type RitmoConfig,
 } from "@/lib/lume/ritmo";
@@ -47,7 +48,7 @@ export function ExercicioRitmo({ ritmo, onConcluir }: ExercicioRitmoProps) {
     <div className="space-y-6">
       <CirculoRitmo
         compacto
-        escala={fase.escala}
+        escala={escalaDoGuia(decorrido, ritmo.fases, ativo && !concluido)}
         rotulo={rotulo}
         tempo={formatarTempo(segundos)}
         legenda={`Ciclo ${ciclo} de ${ritmo.ciclos}`}

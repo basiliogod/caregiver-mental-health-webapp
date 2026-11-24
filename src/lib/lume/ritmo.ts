@@ -59,3 +59,16 @@ export function calcularFaseRitmo(
   const ultima = fases.length - 1;
   return { indice: ultima, rotulo: fases[ultima]?.rotulo ?? "", escala: ESCALA_MIN };
 }
+
+/**
+ * Escala a aplicar ao círculo durante o segundo `decorrido`. A transição CSS demora 1 s, por isso
+ * o alvo é a escala do fim desse segundo; assim o círculo cresce na inspiração e diminui na
+ * expiração em sincronia com o rótulo. Em pausa ou antes de começar, mantém a escala atual.
+ */
+export function escalaDoGuia(
+  decorrido: number,
+  fases: FaseRitmo[],
+  emMovimento: boolean,
+): number {
+  return calcularFaseRitmo(emMovimento ? decorrido + 1 : decorrido, fases).escala;
+}
