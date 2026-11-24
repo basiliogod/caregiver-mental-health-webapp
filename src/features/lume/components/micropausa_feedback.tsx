@@ -11,8 +11,22 @@ interface Adaptacao {
   sugerirApoioProfissional: boolean;
 }
 
+/** O que a avaliação devolve: a adaptação e a mensagem do Lume que ficou na conversa. */
+export interface ResultadoFeedback {
+  adaptacao: Adaptacao;
+  mensagemAssistente: unknown | null;
+}
+
 interface MicropausaFeedbackProps {
   conversaId?: string;
+  /** Exercício avaliado; por omissão, a micropausa de respiração da página. */
+  titulo?: string;
+  duracaoMinutos?: number;
+  instrucoes?: string;
+  /** «compacta»: sem ligações para outras páginas, para usar dentro do chat. */
+  variante?: "pagina" | "compacta";
+  /** Variante compacta: chamado ao «Voltar à conversa». */
+  onConcluir?: (resultado: ResultadoFeedback) => void;
 }
 
 const OPCOES: {
@@ -43,12 +57,20 @@ const OPCOES: {
 
 export function MicropausaFeedback({
   conversaId,
+  titulo = "Pausa de respiração guiada",
+  duracaoMinutos = 2,
+  instrucoes = "Inspirar durante 4 segundos e expirar durante 6 segundos.",
+  variante = "pagina",
+  onConcluir,
 }: MicropausaFeedbackProps) {
   const [avaliacao, setAvaliacao] =
     useState<Avaliacao | null>(null);
 
   const [adaptacao, setAdaptacao] =
     useState<Adaptacao | null>(null);
+
+  const [mensagemAssistente, setMensagemAssistente] =
+    useState<unknown | null>(null);
 
   const [aGuardar, setAGuardar] = useState(false);
   const [erro, setErro] = useState("");
@@ -73,10 +95,9 @@ export function MicropausaFeedback({
           body: JSON.stringify({
             avaliacaoFinal: valor,
             ...(conversaId ? { conversaId } : {}),
-            titulo: "Pausa de respiração guiada",
-            duracaoMinutos: 2,
-            instrucoes:
-              "Inspirar durante 4 segundos e expirar durante 6 segundos.",
+            titulo,
+            duracaoMinutos,
+            instrucoes,
           }),
         }
       );
@@ -90,6 +111,7 @@ export function MicropausaFeedback({
         );
       }
 
+      setMensagemAssistente(dados.mensagemAssistente ?? null);
       setAdaptacao(dados.adaptacao);
     } catch (error) {
       setErro(
@@ -304,31 +326,48 @@ export function MicropausaFeedback({
             </div>
           )}
 
-          <div className="space-y-3 pt-2">
-            <Link
-              href={
-                conversaId
-                  ? `/lume?conversaId=${encodeURIComponent(conversaId)}`
-                  : "/lume"
-              }
-              className="block rounded-2xl
-                         bg-[#477C98] px-5 py-4
-                         text-center font-semibold text-white
-                         transition-colors hover:bg-[#304B5A]"
-            >
-              Continuar a conversar com o Lume
-            </Link>
+          {variante === "compacta" ? (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onConcluir?.({ adaptacao, mensagemAssistente })
+                }
+                className="min-h-12 w-full rounded-2xl
+                           bg-[#477C98] px-5 py-4
+                           text-center font-semibold text-white
+                           transition-colors hover:bg-[#304B5A]"
+              >
+                Voltar à conversa
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3 pt-2">
+              <Link
+                href={
+                  conversaId
+                    ? `/lume?conversaId=${encodeURIComponent(conversaId)}`
+                    : "/lume"
+                }
+                className="block rounded-2xl
+                           bg-[#477C98] px-5 py-4
+                           text-center font-semibold text-white
+                           transition-colors hover:bg-[#304B5A]"
+              >
+                Continuar a conversar com o Lume
+              </Link>
 
-            <Link
-              href="/bem-estar"
-              className="block rounded-2xl
-                         border border-[#477C98]/40
-                         px-5 py-4 text-center font-medium
-                         transition-colors hover:bg-muted"
-            >
-              Ir para o Bem-estar
-            </Link>
-          </div>
+              <Link
+                href="/bem-estar"
+                className="block rounded-2xl
+                           border border-[#477C98]/40
+                           px-5 py-4 text-center font-medium
+                           transition-colors hover:bg-muted"
+              >
+                Ir para o Bem-estar
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </div>

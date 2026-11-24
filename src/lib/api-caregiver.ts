@@ -6,6 +6,6 @@ export async function getCuidador() {
   if (!session) return null;
   return prisma.utilizador.findFirst({
     where: { id: session.userId, role: "CUIDADOR" },
-    select: { id: true },
+    select: { id: true, username: true },
   });
 }

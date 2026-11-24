@@ -2,6 +2,8 @@ import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
 import { ChatRepository } from "@/repositories/chat.repository";
+import { MemoriaRepository } from "@/repositories/memoria.repository";
+import { memoriaDeMicropausa } from "@/lib/lume/memoria";
 import { ImpactoAlivio, Mensagem, TipoRemetente } from "@/generated/prisma/client";
 
 const VALID_IMPACTOS = Object.values(ImpactoAlivio);
@@ -57,6 +59,8 @@ export async function POST(request: Request) {
     }
 
     // Se vier associada a uma conversa, validar posse da conversa
+    let criseNaConversa = false;
+    let pessoaCuidadaId: string | null = null;
     if (conversaId) {
       if (typeof conversaId !== "string") {
         return NextResponse.json(
@@ -75,6 +79,8 @@ export async function POST(request: Request) {
           { status: 404 },
         );
       }
+      criseNaConversa = conversa.contemAlertaCrise;
+      pessoaCuidadaId = conversa.pessoaCuidadaId;
     }
 
     // Persistir avaliação da micropausa
@@ -90,6 +96,22 @@ export async function POST(request: Request) {
       avaliacaoFinal: impacto,
       conversaId: conversaId ?? null,
     });
+
+    // Experiência declarada guardada na memória (só com adesão e fora de crise); nunca bloqueia.
+    if (conversaId && !criseNaConversa) {
+      try {
+        const { ativa } = await MemoriaRepository.obterPreferencias(session.userId);
+        if (ativa) {
+          await MemoriaRepository.criarExtraidas(
+            session.userId,
+            [memoriaDeMicropausa(registoExercicio.titulo, impacto)],
+            { pessoaCuidadaId, conversaOrigemId: conversaId },
+          );
+        }
+      } catch (err) {
+        console.error("Erro ao guardar memória da micropausa:", err);
+      }
+    }
 
     const adaptacao = RESPOSTAS_ADAPTADAS[impacto];
     const idConversaFinal = conversaId ?? registoExercicio.conversaId;

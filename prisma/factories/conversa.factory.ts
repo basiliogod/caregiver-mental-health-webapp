@@ -98,6 +98,8 @@ export class ConversaFactory extends Factory<Conversa> {
       ),
       ativa: this.estaAtiva,
       contemAlertaCrise: false,
+      resumo: null,
+      resumoAte: 0,
       cuidadorId,
       pessoaCuidadaId,
       ...overrides,

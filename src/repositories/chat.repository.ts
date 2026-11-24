@@ -26,6 +26,42 @@ export interface CreateMensagemInput {
 
 export class ChatRepository {
   /**
+   * Guarda o resumo das mensagens que já saíram da janela enviada ao modelo e quantas cobre.
+   * O resumo é dado derivado da conversa: apaga-se com ela.
+   */
+  static async guardarResumo(
+    conversaId: string,
+    resumo: string,
+    resumoAte: number,
+  ) {
+    await prisma.conversa.update({
+      where: { id: conversaId },
+      data: { resumo, resumoAte },
+    });
+  }
+
+  /**
+   * Vista mínima de uma conversa para o browser: sem doenças, observações nem problemas físicos.
+   */
+  static paraCliente(conversa: {
+    id: string;
+    ativa: boolean;
+    contemAlertaCrise: boolean;
+    mensagens: Mensagem[];
+    pessoaCuidada?: { id: string; nome: string } | null;
+  }) {
+    return {
+      id: conversa.id,
+      ativa: conversa.ativa,
+      contemAlertaCrise: conversa.contemAlertaCrise,
+      pessoaCuidada: conversa.pessoaCuidada
+        ? { id: conversa.pessoaCuidada.id, nome: conversa.pessoaCuidada.nome }
+        : null,
+      mensagens: conversa.mensagens,
+    };
+  }
+
+  /**
    * Obtém os perfis clínicos das pessoas cuidadas de um cuidador
    */
   static async getDependentesContexto(

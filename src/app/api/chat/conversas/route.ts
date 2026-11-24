@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth";
+import { getCuidador } from "@/lib/api-caregiver";
 import { ChatRepository } from "@/repositories/chat.repository";
+import { MemoriaRepository } from "@/repositories/memoria.repository";
+import { textoParaSaudacao } from "@/lib/lume/memoria";
 
 /**
  * GET /api/chat/conversas
@@ -33,19 +36,26 @@ export async function GET() {
  */
 export async function POST(request: Request) {
   try {
-    const session = await getCurrentSession();
-    if (!session) {
+    const cuidador = await getCuidador();
+    if (!cuidador) {
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
     const { pessoaCuidadaId } = body;
 
-    // Validar se o dependente pertence ao cuidador, caso seja passado
+    // Sem id = conversa sem associação (nunca se escolhe a primeira da lista).
+    // Com id, tem de pertencer ao cuidador autenticado.
     let dependenteAtivo = null;
     if (pessoaCuidadaId) {
+      if (typeof pessoaCuidadaId !== "string") {
+        return NextResponse.json(
+          { error: "Pessoa cuidada inválida ou sem permissão." },
+          { status: 404 }
+        );
+      }
       const lista = await ChatRepository.getDependentesContexto(
-        session.userId,
+        cuidador.id,
         pessoaCuidadaId
       );
       if (lista.length === 0) {
@@ -55,26 +65,46 @@ export async function POST(request: Request) {
         );
       }
       dependenteAtivo = lista[0];
-    } else {
-      // Se não for especificado, tenta associar automaticamente o primeiro dependente registado
-      const lista = await ChatRepository.getDependentesContexto(session.userId);
-      dependenteAtivo = lista[0] ?? null;
     }
 
+    // Assunto em aberto da última vez (só com a memória ativa): usa-se uma vez e apaga-se.
+    // Uma falha aqui nunca impede a conversa.
+    let assunto: { id: string; texto: string } | null = null;
+    try {
+      assunto = await MemoriaRepository.encontrarAssuntoEmAberto(
+        cuidador.id,
+        dependenteAtivo?.id ?? null,
+      );
+    } catch (err) {
+      console.error("Erro ao procurar assunto em aberto do Lume:", err);
+    }
+    const textoAssunto = assunto
+      ? textoParaSaudacao(assunto.texto, dependenteAtivo?.nome)
+      : null;
+    const seguimento = textoAssunto
+      ? ` Da última vez falaste de «${textoAssunto}». Como correu?`
+      : " Como te sentes hoje?";
+
     const saudacao = dependenteAtivo
-      ? `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Sei que estás a cuidar de ${dependenteAtivo.nome}. Como te sentes hoje?`
-      : `Olá${session.username ? `, ${session.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Como te sentes hoje?`;
+      ? `Olá${cuidador.username ? `, ${cuidador.username}` : ""}! Estou aqui para te ouvir, sem julgamentos. Sei que estás a cuidar de ${dependenteAtivo.nome}.${seguimento}`
+      : `Olá${cuidador.username ? `, ${cuidador.username}` : ""}! Estou aqui para te ouvir, sem julgamentos.${seguimento}`;
 
     const novaConversa = await ChatRepository.createConversa(
-      session.userId,
+      cuidador.id,
       dependenteAtivo?.id ?? null,
       saudacao
     );
 
+    if (assunto) {
+      await MemoriaRepository.apagar(assunto.id, cuidador.id).catch((err) =>
+        console.error("Erro ao apagar o assunto em aberto usado:", err),
+      );
+    }
+
     return NextResponse.json(
       {
         message: "Conversa iniciada.",
-        conversa: novaConversa,
+        conversa: ChatRepository.paraCliente(novaConversa),
       },
       { status: 201 }
     );

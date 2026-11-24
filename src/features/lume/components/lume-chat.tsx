@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { useSearchParams } from "next/navigation";
+import { separarExercicio } from "@/lib/lume/exercicios";
+import { ExercicioCartao } from "./exercicio/exercicio-cartao";
 
 interface Mensagem {
   id: string;
@@ -14,8 +16,17 @@ interface Mensagem {
 interface Conversa {
   id: string;
   ativa: boolean;
+  pessoaCuidada?: { id: string; nome: string } | null;
   mensagens: Mensagem[];
 }
+
+interface PessoaOpcao {
+  id: string;
+  nome: string;
+}
+
+// "" = ainda sem escolha; SEM_PESSOA = «Sem pessoa específica»; caso contrário, o id da pessoa.
+const SEM_PESSOA = "nenhuma";
 
 interface RespostaErro {
   error?: string;
@@ -46,6 +57,37 @@ export function LumeChat() {
   const [aCarregar, setACarregar] = useState(false);
   const [erro, setErro] = useState("");
   const [mostrarApoio, setMostrarApoio] = useState(false);
+  // Não persistido: desaparece ao recarregar até à próxima resposta.
+  const [modoLimitado, setModoLimitado] = useState(false);
+  const [pessoas, setPessoas] = useState<PessoaOpcao[]>([]);
+  const [escolha, setEscolha] = useState("");
+
+  // Pessoas cuidadas do cuidador: 0 → sem seletor; 1 → pré-selecionada; várias → escolha explícita.
+  useEffect(() => {
+    let cancelado = false;
+
+    async function carregarPessoas() {
+      try {
+        const response = await fetch("/api/dependentes", { cache: "no-store" });
+        const dados = await lerResposta<{ dependentes: PessoaOpcao[] }>(response);
+        if (cancelado) return;
+        const lista = dados.dependentes.map(({ id, nome }) => ({ id, nome }));
+        setPessoas(lista);
+        setEscolha(
+          lista.length === 0 ? SEM_PESSOA : lista.length === 1 ? lista[0].id : "",
+        );
+      } catch {
+        // Sem lista, o chat continua a funcionar como conversa sem associação.
+        if (!cancelado) setEscolha(SEM_PESSOA);
+      }
+    }
+
+    void carregarPessoas();
+
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
 
   useEffect(() => {
@@ -99,7 +141,7 @@ export function LumeChat() {
 
 
   async function iniciarConversa(textoInicial?: string) {
-    if (aCarregar) {
+    if (aCarregar || escolha === "") {
       return;
     }
 
@@ -112,7 +154,9 @@ export function LumeChat() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify(
+          escolha === SEM_PESSOA ? {} : { pessoaCuidadaId: escolha },
+        ),
       });
 
       const dados = await lerResposta<{
@@ -163,7 +207,12 @@ export function LumeChat() {
         mensagemUtilizador: Mensagem;
         mensagemAssistente: Mensagem;
         acionaEncaminhamento: boolean;
+        mecanismo?: "modelo" | "protocolo" | "local";
       }>(response);
+
+      // O protocolo não altera a indicação; só o modelo ou o fallback local.
+      if (dados.mecanismo === "local") setModoLimitado(true);
+      else if (dados.mecanismo === "modelo") setModoLimitado(false);
 
       setConversa((anterior) => {
         if (!anterior) {
@@ -197,6 +246,20 @@ export function LumeChat() {
     } finally {
       setACarregar(false);
     }
+  }
+
+  // Acrescenta a resposta que a avaliação de um exercício deixou na conversa (sem duplicar).
+  function adicionarMensagem(candidata: unknown) {
+    const m = candidata as Partial<Mensagem> | null;
+    if (!m || typeof m.id !== "string" || typeof m.conteudo !== "string") {
+      return;
+    }
+
+    setConversa((anterior) =>
+      anterior && !anterior.mensagens.some((x) => x.id === m.id)
+        ? { ...anterior, mensagens: [...anterior.mensagens, m as Mensagem] }
+        : anterior,
+    );
   }
 
   async function terminarConversa() {
@@ -246,6 +309,37 @@ export function LumeChat() {
             livre com o Lume.
           </p>
 
+          {pessoas.length > 0 && (
+            <div className="space-y-2">
+              <label
+                htmlFor="lume-pessoa"
+                className="block text-sm font-medium"
+              >
+                Sobre quem queres falar?
+              </label>
+              <select
+                id="lume-pessoa"
+                value={escolha}
+                disabled={aCarregar}
+                onChange={(e) => setEscolha(e.target.value)}
+                className="w-full rounded-xl border border-border
+                           bg-background p-3 text-sm"
+              >
+                {pessoas.length > 1 && (
+                  <option value="" disabled>
+                    Escolhe uma opção
+                  </option>
+                )}
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+                <option value={SEM_PESSOA}>Sem pessoa específica</option>
+              </select>
+            </div>
+          )}
+
           <div className="space-y-3">
             {[
               "Estou a sentir stress",
@@ -255,7 +349,7 @@ export function LumeChat() {
               <button
                 key={texto}
                 type="button"
-                disabled={aCarregar}
+                disabled={aCarregar || escolha === ""}
                 onClick={() => iniciarConversa(texto)}
                 className="w-full rounded-xl border
                            border-border p-4 text-left
@@ -269,7 +363,7 @@ export function LumeChat() {
 
           <button
             type="button"
-            disabled={aCarregar}
+            disabled={aCarregar || escolha === ""}
             onClick={() => iniciarConversa()}
             className="w-full rounded-xl bg-primary
                        px-4 py-3 font-medium
@@ -280,6 +374,13 @@ export function LumeChat() {
               ? "A iniciar conversa..."
               : "Iniciar conversa livre"}
           </button>
+
+          <Link
+            href="/lume/memoria"
+            className="block text-center text-sm underline"
+          >
+            Gerir a memória do Lume
+          </Link>
         </div>
       ) : (
         
@@ -303,6 +404,12 @@ export function LumeChat() {
                 <p className="text-xs text-muted-foreground">
                 O teu espaço de apoio emocional
                 </p>
+
+                {conversa.pessoaCuidada && (
+                <p className="text-xs text-muted-foreground">
+                A falar sobre: {conversa.pessoaCuidada.nome}
+                </p>
+                )}
             </div>
             </div>
 
@@ -330,6 +437,10 @@ export function LumeChat() {
             {conversa.mensagens.map((item) => {
               const utilizador =
                 item.remetente === "UTILIZADOR";
+              // Se a resposta do Lume traz um exercício da biblioteca, mostra-o como cartão.
+              const { texto, exercicio } = utilizador
+                ? { texto: item.conteudo, exercicio: null }
+                : separarExercicio(item.conteudo);
 
               return (
                 <div
@@ -352,8 +463,16 @@ export function LumeChat() {
                     </p>
 
                     <p className="whitespace-pre-wrap break-words">
-                      {item.conteudo}
+                      {texto}
                     </p>
+
+                    {exercicio && (
+                      <ExercicioCartao
+                        exercicio={exercicio}
+                        conversaId={conversa.id}
+                        onFeedback={adicionarMensagem}
+                      />
+                    )}
                   </div>
                 </div>
               );
@@ -379,6 +498,14 @@ export function LumeChat() {
             >
                 Fazer uma micropausa de 2 minutos
             </Link>
+
+            {modoLimitado && (
+            <p role="status" className="text-xs text-muted-foreground">
+                O Lume está com disponibilidade limitada e as respostas
+                podem ser mais simples. Se precisares de ajuda urgente,
+                usa os contactos de apoio.
+            </p>
+            )}
 
             <div className="rounded-2xl border border-[#477C98]/40 bg-background p-2">
                 <Textarea
