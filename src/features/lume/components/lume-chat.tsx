@@ -171,6 +171,8 @@ export function LumeChat() {
       }>(response);
 
       setConversa(dados.conversa);
+      // Guarda a conversa no URL para sobreviver a um refresh (o efeito de conversaId recupera-a).
+      window.history.replaceState(null, "", `?conversaId=${dados.conversa.id}`);
 
       if (textoInicial) {
         setMensagem(textoInicial);
@@ -585,6 +587,7 @@ export function LumeChat() {
                 onClick={() => {
                 setConversa(null);
                 setMensagem("");
+                window.history.replaceState(null, "", window.location.pathname);
                 }}
                 className="w-full rounded-xl bg-primary
                         px-4 py-3 text-primary-foreground"
