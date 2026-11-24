@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useLayoutEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import {
@@ -19,6 +19,17 @@ function ConteudoMicropausa() {
     searchParams.get("conversaId") ?? undefined;
 
   const [concluida, setConcluida] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+
+  // Com cacheComponents, sair da página só a esconde (Activity) e o estado ficava guardado:
+  // uma nova micropausa abria na avaliação anterior. Ao esconder, recomeça do zero.
+  useLayoutEffect(
+    () => () => {
+      setConcluida(false);
+      setTentativa((t) => t + 1);
+    },
+    [],
+  );
 
   function terminarMicropausa() {
     setConcluida(true);
@@ -34,7 +45,7 @@ function ConteudoMicropausa() {
         }
       />
 
-      <Panel>
+      <Panel key={tentativa}>
         {!concluida ? (
           <BreathingTimer onFinish={terminarMicropausa} />
         ) : (
