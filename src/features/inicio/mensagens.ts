@@ -22,18 +22,15 @@ const SINAIS_CANSACO = new Set(["CANSACO", "FALTA_SONO", "SOBRECARGA"]);
 const HUMOR_BAIXO = new Set(["MUITO_BAIXO", "BAIXO"]);
 const CONVITE_PAUSA = "Respiramos juntos durante 2 minutos?";
 
-/** Mensagens do Lume no M1_Início, ajustadas ao nome e ao último registo. */
+/** Mensagens do Lume no M1_Início, ajustadas ao último registo. */
 export function mensagensInicio({
-  nome,
   ultimoRegisto,
   agora = new Date(),
 }: {
-  nome: string | null;
   ultimoRegisto: UltimoRegisto | null;
   agora?: Date;
 }): MensagensInicio {
-  const quem = nome?.trim();
-  const saudacao = `Olá${quem ? `, ${quem}` : ""}! Eu sou o Lume. Como te sentes hoje? Podes escrever-me aqui.`;
+  const saudacao = "Olá! Sou o Lume. Como te sentes hoje? Podes escrever-me aqui.";
 
   const registouHoje =
     ultimoRegisto !== null &&

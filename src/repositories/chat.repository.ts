@@ -104,6 +104,27 @@ export class ChatRepository {
   }
 
   /**
+   * Histórico de dados do perfil: conversas com a primeira mensagem escrita
+   * pelo cuidador, que serve de título.
+   */
+  static async findHistoricoByCuidador(cuidadorId: string) {
+    return prisma.conversa.findMany({
+      where: { cuidadorId },
+      select: {
+        id: true,
+        dataInicio: true,
+        mensagens: {
+          where: { remetente: "UTILIZADOR" },
+          orderBy: { dataHoraMensagem: "asc" },
+          take: 1,
+          select: { conteudo: true },
+        },
+      },
+      orderBy: { dataInicio: "desc" },
+    });
+  }
+
+  /**
    * Obtém uma conversa completa com todas as suas mensagens por ordem cronológica
    */
   static async findConversaWithMensagens(

@@ -28,9 +28,13 @@ function backHref(pathname: string) {
   if (
     pathname === "/bem-estar" ||
     pathname === "/lembretes" ||
-    pathname === "/recursos"
+    pathname === "/recursos" ||
+    pathname === "/perfil"
   )
     return "/inicio";
+  if (pathname === "/perfil/historico" || pathname === "/perfil/pessoas")
+    return "/perfil";
+  if (pathname.startsWith("/perfil/pessoas/")) return "/perfil/pessoas";
   if (pathname.startsWith("/lembretes/")) return "/lembretes";
   if (pathname.startsWith("/recursos/")) return "/recursos";
   if (pathname.includes("/historico/")) return "/bem-estar/historico";

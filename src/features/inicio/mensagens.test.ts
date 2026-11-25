@@ -10,32 +10,26 @@ const registo = (over: Partial<UltimoRegisto>): UltimoRegisto => ({
   ...over,
 });
 const pausa = (ultimoRegisto: UltimoRegisto | null) =>
-  mensagensInicio({ nome: "Ana", ultimoRegisto, agora }).pausa;
+  mensagensInicio({ ultimoRegisto, agora }).pausa;
 
 describe("mensagensInicio", () => {
-  it("cumprimenta pelo nome, ou sem nome quando não existe", () => {
-    expect(
-      mensagensInicio({ nome: "Ana", ultimoRegisto: null, agora }).saudacao,
-    ).toBe(
-      "Olá, Ana! Eu sou o Lume. Como te sentes hoje? Podes escrever-me aqui.",
+  it("cumprimenta sem o nome de utilizador", () => {
+    expect(mensagensInicio({ ultimoRegisto: null, agora }).saudacao).toBe(
+      "Olá! Sou o Lume. Como te sentes hoje? Podes escrever-me aqui.",
     );
-    expect(
-      mensagensInicio({ nome: "  ", ultimoRegisto: null, agora }).saudacao,
-    ).toMatch(/^Olá! Eu sou o Lume\./);
   });
 
   it("convida a registar quando ainda não há registo hoje (Lisboa)", () => {
     const convite = "Que tal registarmos como te sentes? Demora menos de 15 segundos.";
-    expect(mensagensInicio({ nome: null, ultimoRegisto: null, agora }).registo).toBe(convite);
+    expect(mensagensInicio({ ultimoRegisto: null, agora }).registo).toBe(convite);
     expect(
       mensagensInicio({
-        nome: null,
         ultimoRegisto: registo({ dataHora: new Date("2026-11-24T23:30:00Z") }),
         agora,
       }).registo,
     ).toBe(convite);
     expect(
-      mensagensInicio({ nome: null, ultimoRegisto: registo({}), agora }).registo,
+      mensagensInicio({ ultimoRegisto: registo({}), agora }).registo,
     ).toMatch(/^Já registaste como te sentes hoje\./);
   });
 

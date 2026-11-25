@@ -1985,3 +1985,656 @@ a.admin-card:hover {
 .inicio-fala button:hover {
   filter: brightness(0.96);
 }
+
+/* Perfil (M0): conta, histórico de dados e pessoa cuidada. */
+:root {
+  --zona-registada: #b5d3e0;
+}
+.dark {
+  --zona-registada: #477c98;
+}
+.perfil-stack,
+.historico-stack,
+.pessoas-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  line-height: normal;
+}
+.historico-stack,
+.pessoas-stack {
+  gap: 14px;
+}
+.perfil-stack .page-heading,
+.historico-stack .page-heading,
+.pessoas-stack .page-heading {
+  margin-bottom: 0;
+}
+.perfil-cartao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 17px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--card);
+  color: inherit;
+}
+.perfil-utilizador {
+  gap: 16px;
+  min-height: 104px;
+  padding: 20px 17px;
+}
+.perfil-utilizador h2 {
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.perfil-utilizador p {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.perfil-utilizador .asset {
+  align-self: center;
+}
+.dark .perfil-utilizador .asset {
+  filter: brightness(1.65);
+}
+.perfil-linha-textos {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.perfil-linha-textos strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.perfil-linha:hover {
+  border-color: var(--primary);
+}
+.perfil-seta {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+}
+/* Histórico de dados */
+.historico-tipos {
+  display: flex;
+  gap: 3px;
+  height: 42px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--muted);
+}
+.historico-tipos [role="tab"] {
+  flex: 1;
+  min-width: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.historico-tipos [role="tab"][aria-selected="true"] {
+  background: var(--card);
+  font-weight: 700;
+  color: var(--foreground);
+}
+.historico-painel,
+.historico-lista,
+.pessoas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.historico-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 17px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--card);
+}
+.historico-textos {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.historico-textos span {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.historico-textos strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.historico-apagar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+}
+.historico-apagar .asset {
+  align-self: center;
+}
+.historico-apagar:hover {
+  border-color: var(--destructive);
+}
+.dark .historico-apagar .asset {
+  filter: brightness(1.9);
+}
+.historico-vazio {
+  padding: 16px 17px;
+  border: 1px dashed var(--border);
+  border-radius: 17px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* Pessoa cuidada: lista */
+.pessoa-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 16px 17px;
+}
+.pessoa-item-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pessoa-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--muted);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pessoa-item-textos {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.pessoa-item-textos h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.pessoa-item-saude {
+  font-size: 12px;
+}
+.pessoa-item-acoes {
+  display: flex;
+  gap: 12px;
+}
+.cta.pessoa-item-botao {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+.pessoa-vazio {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 17px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.pessoa-vazio h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.pessoa-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--zona-registada);
+  border-radius: 17px;
+  background: var(--muted);
+  font-size: 13px;
+  color: var(--secondary-foreground);
+}
+.pessoa-aviso > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pessoa-aviso-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1.6px solid var(--primary);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pessoas-adicionar {
+  margin-top: 8px;
+}
+
+/* Pessoa cuidada: assistente */
+.pessoa-assistente {
+  display: flex;
+  flex-direction: column;
+  /* As ações ficam à altura do protótipo, acima da barra de navegação. */
+  min-height: calc(100dvh - 297px);
+  line-height: normal;
+}
+.pessoa-progresso {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pessoa-passo {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: pre;
+  /* O azul primário do protótipo fica abaixo de 4.5:1 a 11px; --link é o
+     mesmo tom, mais escuro, já usado para texto pequeno. */
+  color: var(--link);
+}
+.pessoa-barras {
+  display: flex;
+  gap: 10px;
+}
+.pessoa-barras span {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.pessoa-barras span[data-feito] {
+  background: var(--primary);
+}
+.pessoa-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: clamp(16px, 2.6dvh, 25px);
+}
+.pessoa-titulo h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: normal;
+  outline: none;
+}
+.pessoa-titulo p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+/* O conteúdo ocupa o espaço entre o título e as ações; o espaçamento e os
+   campos crescem com a altura do ecrã em vez de deixarem uma faixa vazia. */
+.pessoa-conteudo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(14px, 2.2dvh, 22px);
+  margin-top: clamp(16px, 2.4dvh, 24px);
+}
+.pessoa-acoes {
+  display: flex;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 24px;
+}
+.pessoa-acoes .cta {
+  flex: 1;
+  min-width: 0;
+}
+.pessoa-acoes .pessoa-confirmar {
+  flex: 270;
+}
+.pessoa-acoes .pessoa-voltar {
+  flex: 110;
+}
+.pessoa-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+fieldset.pessoa-campo {
+  gap: 8px;
+}
+.pessoa-rotulo {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+.pessoa-rotulo-suave {
+  color: var(--muted-foreground);
+}
+.pessoa-campo [data-slot="input"],
+.pessoa-doenca-form [data-slot="input"] {
+  height: clamp(48px, 5.8dvh, 56px);
+  padding-inline: 16px;
+  border-radius: 11px;
+  background: var(--card);
+  font-size: 14px;
+}
+.filter-chip.pessoa-chip {
+  height: clamp(36px, 4.4dvh, 42px);
+  padding: 0 16px;
+}
+.filter-chip.pessoa-zona-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+}
+/* A silhueta cresce para o espaço livre, entre um mínimo e um máximo. */
+.pessoa-silhueta {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 176px;
+  max-height: 300px;
+}
+.pessoa-silhueta[data-tamanho="grande"] {
+  min-height: 260px;
+  max-height: 460px;
+}
+.pessoa-silhueta[data-tamanho="pequeno"] {
+  min-height: 148px;
+  max-height: 230px;
+}
+/* Com a zona já indicada no selo acima, os rótulos seriam ilegíveis (~5px). */
+.pessoa-silhueta[data-tamanho="pequeno"] .silhueta-rotulo {
+  display: none;
+}
+.pessoa-pergunta {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pessoa-observacao[data-slot="textarea"] {
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: var(--card);
+  font-size: 13px;
+}
+.pessoa-nota {
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.pessoa-nota-esquerda {
+  font-size: 12px;
+  text-align: left;
+}
+.pessoa-link-perigo {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  color: var(--destructive);
+}
+.pessoa-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pessoa-cartao {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--card);
+  color: inherit;
+}
+.pessoa-zona {
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 13px 18px;
+  text-align: left;
+}
+.pessoa-zona:hover {
+  border-color: var(--primary);
+}
+.pessoa-zona strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.pessoa-zona span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.pessoa-doenca-form {
+  display: flex;
+  gap: 10px;
+}
+.pessoa-doenca-form [data-slot="input"] {
+  flex: 1;
+  min-width: 0;
+}
+.cta.pessoa-adicionar {
+  width: auto;
+  flex-shrink: 0;
+  padding-inline: 16px;
+}
+.pessoa-doenca {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: clamp(48px, 5.8dvh, 56px);
+  padding: 0 6px 0 16px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.pessoa-doenca span {
+  overflow-wrap: anywhere;
+}
+.pessoa-doenca button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.pessoa-doenca button:hover {
+  background: var(--muted);
+}
+.pessoa-resumo {
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(15px, 2.1dvh, 20px) 18px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.pessoa-resumo p {
+  overflow-wrap: anywhere;
+}
+.pessoa-resumo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pessoa-resumo h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.pessoa-editar {
+  min-height: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  color: var(--link);
+}
+.pessoa-sucesso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 84px;
+  text-align: center;
+  line-height: normal;
+}
+.pessoa-sucesso h1 {
+  font-size: 24px;
+  font-weight: 700;
+  outline: none;
+}
+.pessoa-sucesso p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.pessoa-sucesso-icone {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 48px;
+  background: var(--muted);
+}
+.pessoa-sucesso-icone .asset {
+  align-self: center;
+}
+.dark .pessoa-sucesso-icone .asset {
+  filter: brightness(1.9);
+}
+
+/* Silhueta do corpo: vista frontal em SVG, cores dos tokens. */
+.silhueta {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.silhueta-zona {
+  fill: var(--muted);
+  stroke: var(--muted-foreground);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: fill 120ms ease;
+}
+.silhueta-zona[data-estado="registada"] {
+  fill: var(--zona-registada);
+}
+.silhueta-zona[data-estado="selecionada"] {
+  fill: var(--primary);
+  stroke: var(--secondary-foreground);
+}
+.silhueta-zona[role="button"] {
+  cursor: pointer;
+  outline: none;
+}
+.silhueta-zona[role="button"]:hover:not([data-estado="selecionada"]) {
+  stroke: var(--primary);
+}
+/* O contorno de foco do SVG acompanha a forma da zona. */
+.silhueta-zona[role="button"]:focus-visible {
+  stroke: var(--primary);
+  stroke-width: 5;
+}
+.silhueta-rotulo {
+  fill: var(--muted-foreground);
+  /* Unidades do viewBox: ~8px no ecrã de escolha, como no protótipo. */
+  font-size: 19px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* Registo (M0_Criar conta) e ligação entre entrar e criar conta. */
+.auth-alternativa {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.auth-alternativa a {
+  font-weight: 700;
+  text-decoration: underline;
+  /* O azul primário fica abaixo de 4.5:1 a 13px; --link é o mesmo tom. */
+  color: var(--link);
+}
+.registo-dica {
+  font-size: 11px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.registo-consentimento-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.registo-consentimento {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 12px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.registo-consentimento-texto {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.registo-checkbox[data-slot="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--secondary-foreground);
+  border-radius: 6px;
+  background: var(--card);
+}
+.registo-checkbox[data-slot="checkbox"][data-checked] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.registo-checkbox[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.registo-checkbox [data-slot="checkbox-indicator"] svg {
+  width: 16px;
+  height: 16px;
+}

@@ -2,14 +2,16 @@ import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 import { UserRepository } from "@/repositories/user.repository";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
+import { usernameDeEmail, usernameLivre } from "@/lib/username";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { email, password, username, consentimentoAnonimizacao } = body;
 
-    // Validações de entrada
-    if (!email || !password || !username) {
+    // Validações de entrada (o nome de utilizador é opcional: o ecrã de
+    // registo só pede email e palavra-passe, e o nome deriva do email).
+    if (!email || !password) {
       return NextResponse.json(
         { error: "Todos os campos obrigatórios devem ser preenchidos." },
         { status: 400 },
@@ -23,7 +25,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (typeof username !== "string" || username.trim().length < 3) {
+    if (
+      username !== undefined &&
+      (typeof username !== "string" || username.trim().length < 3)
+    ) {
       return NextResponse.json(
         { error: "O nome de utilizador deve ter pelo menos 3 caracteres." },
         { status: 400 },
@@ -58,12 +63,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // Verificar se o nome de utilizador já existe
-    const existingUsername = await UserRepository.findByUsername(username);
-    if (existingUsername) {
-      return NextResponse.json(
-        { error: "Já existe uma conta registada com este nome de utilizador." },
-        { status: 409 },
+    // Nome de utilizador escolhido: tem de estar livre. Derivado do email:
+    // procura-se uma variante livre ("maria", "maria2", …).
+    let nome: string;
+    if (typeof username === "string") {
+      const existingUsername = await UserRepository.findByUsername(username);
+      if (existingUsername) {
+        return NextResponse.json(
+          { error: "Já existe uma conta registada com este nome de utilizador." },
+          { status: 409 },
+        );
+      }
+      nome = username;
+    } else {
+      nome = await usernameLivre(
+        usernameDeEmail(email),
+        async (candidato) =>
+          Boolean(await UserRepository.findByUsername(candidato)),
       );
     }
 
@@ -72,7 +88,7 @@ export async function POST(request: Request) {
     const novoCuidador = await UserRepository.createCuidador({
       email,
       passwordHash,
-      username,
+      username: nome,
       consentimentoAnonimizacao,
     });
 
