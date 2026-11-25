@@ -19,16 +19,16 @@ describe("destinationFor", () => {
   });
 
   it("rejeita destinos de outra área, externos ou de API", () => {
-    expect(destinationFor("CUIDADOR", "/admin/recursos")).toBe("/bem-estar");
+    expect(destinationFor("CUIDADOR", "/admin/recursos")).toBe("/inicio");
     expect(destinationFor("ADMINISTRADOR", "/bem-estar")).toBe(
       "/admin/recursos",
     );
-    expect(destinationFor("CUIDADOR", "//evil.example")).toBe("/bem-estar");
-    expect(destinationFor("CUIDADOR", "/\\evil.example")).toBe("/bem-estar");
+    expect(destinationFor("CUIDADOR", "//evil.example")).toBe("/inicio");
+    expect(destinationFor("CUIDADOR", "/\\evil.example")).toBe("/inicio");
     expect(destinationFor("CUIDADOR", "https://evil.example")).toBe(
-      "/bem-estar",
+      "/inicio",
     );
-    expect(destinationFor("CUIDADOR", "/api/humor")).toBe("/bem-estar");
+    expect(destinationFor("CUIDADOR", "/api/humor")).toBe("/inicio");
     expect(destinationFor("ADMINISTRADOR", "/login")).toBe("/admin/recursos");
   });
 });

@@ -19,8 +19,12 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "/recursos": BookOpen,
   "/lembretes": Bell,
 };
-/** Destino do botão de retroceder do cabeçalho em cada ecrã do cuidador. */
+/**
+ * Destino do botão de retroceder do cabeçalho em cada ecrã do cuidador.
+ * O Início é a raiz da navegação e não tem botão de retroceder.
+ */
 function backHref(pathname: string) {
+  if (pathname === "/inicio") return null;
   if (
     pathname === "/bem-estar" ||
     pathname === "/lembretes" ||
@@ -42,11 +46,15 @@ export function CarerShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="app-header">
         <div className="header-inner">
-          <BackButton href={back} />
+          {back ? (
+            <BackButton href={back} />
+          ) : (
+            <span className="back-button-spacer" aria-hidden="true" />
+          )}
           <Link
-            href="/bem-estar"
+            href="/inicio"
             className="brand"
-            aria-label="Cuidar de Quem Cuida — Bem-estar"
+            aria-label="Cuidar de Quem Cuida — Início"
           >
             <Asset name="imgMascoteVetorial1" />
             <span>CUIDAR DE QUEM CUIDA</span>
