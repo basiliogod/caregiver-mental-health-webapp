@@ -7,16 +7,19 @@ import { LoginForm } from "@/features/auth/components/login-form";
 
 export const metadata: Metadata = { title: "Iniciar sessão" };
 
-type SearchParams = Promise<{ next?: string | string[] }>;
+type SearchParams = Promise<{
+  next?: string | string[];
+  conta?: string | string[];
+}>;
 
 // Quem já tem sessão segue para a sua área; a sessão é lida a cada pedido,
 // por isso fica atrás de um limite de Suspense.
 async function LoginGate({ searchParams }: { searchParams: SearchParams }) {
-  const { next } = await searchParams;
+  const { next, conta } = await searchParams;
   const target = typeof next === "string" ? next : undefined;
   const session = await getCurrentSession();
   if (session) redirect(destinationFor(session.role, target));
-  return <LoginForm next={target} />;
+  return <LoginForm next={target} contaEliminada={conta === "eliminada"} />;
 }
 
 export default function Page({ searchParams }: { searchParams: SearchParams }) {

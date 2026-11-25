@@ -14,7 +14,14 @@ interface LoginResponse {
 }
 
 /** Formulário único de login para cuidadores e administradores. */
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  contaEliminada = false,
+}: {
+  next?: string;
+  /** Depois de "Eliminar todos os meus dados" no perfil. */
+  contaEliminada?: boolean;
+}) {
   const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
@@ -83,6 +90,11 @@ export function LoginForm({ next }: { next?: string }) {
             title="Iniciar sessão"
             description="Entra com o email e a palavra-passe da tua conta."
           />
+          {contaEliminada && !error && (
+            <p className="banner success compact" role="status">
+              A tua conta e todos os teus dados foram eliminados.
+            </p>
+          )}
           {error && (
             <p className="banner error compact" role="alert">
               {error}
