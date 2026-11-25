@@ -1747,3 +1747,146 @@ a.admin-card:hover {
 .interruptor [data-slot="switch-thumb"][data-checked] {
   translate: 25px 0;
 }
+
+/* Recursos (M4): diretório de recursos e rede de apoio e detalhe. */
+.recursos-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  line-height: normal;
+}
+.recursos-stack .page-heading {
+  margin-bottom: 0;
+}
+.recursos-stack .page-heading h1 {
+  font-size: 24px;
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+.recursos-resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.recursos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recurso-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 17px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.recurso-card:has(.recurso-link:hover) {
+  border-color: var(--primary);
+}
+.recurso-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+}
+/* O cartão inteiro abre o detalhe; o botão de ligar fica por cima. */
+.recurso-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.recurso-link:focus-visible {
+  outline: none;
+}
+.recurso-link:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.recurso-link h2,
+.recurso-vazio h2 {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+.recurso-subtitulo {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.recurso-horario {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.recurso-ligar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--primary);
+}
+.recurso-ligar .asset {
+  align-self: center;
+}
+.recurso-ligar:hover {
+  filter: brightness(0.96);
+}
+.recurso-ligar:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.dark .recurso-ligar .asset,
+.dark .recurso-cta .asset {
+  filter: invert(0.85);
+}
+.recurso-vazio {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 17px;
+}
+.recurso-vazio p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.recurso-categoria {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--muted);
+  color: var(--secondary-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.recurso-card.recurso-info {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin: 0;
+  padding: 16px 17px;
+  font-weight: 500;
+}
+.recurso-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.recurso-info dt {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.recurso-info dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

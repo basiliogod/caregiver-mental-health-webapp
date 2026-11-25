@@ -21,8 +21,14 @@ const NAV_ICONS: Record<string, LucideIcon> = {
 };
 /** Destino do botão de retroceder do cabeçalho em cada ecrã do cuidador. */
 function backHref(pathname: string) {
-  if (pathname === "/bem-estar" || pathname === "/lembretes") return "/inicio";
+  if (
+    pathname === "/bem-estar" ||
+    pathname === "/lembretes" ||
+    pathname === "/recursos"
+  )
+    return "/inicio";
   if (pathname.startsWith("/lembretes/")) return "/lembretes";
+  if (pathname.startsWith("/recursos/")) return "/recursos";
   if (pathname.includes("/historico/")) return "/bem-estar/historico";
   return "/bem-estar";
 }
