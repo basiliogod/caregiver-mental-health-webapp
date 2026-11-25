@@ -56,16 +56,16 @@ test("as duas áreas exigem sessão e usam a mesma página de login", async ({
   }
 });
 
-test("o cuidador entra na área de bem-estar", async ({ page }) => {
+test("o cuidador entra no início", async ({ page }) => {
   await page.goto("/login");
   await fill(page, "cuidador@exemplo.pt", "certa");
-  await expect(page).toHaveURL(/\/bem-estar$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   // Com sessão, voltar ao login reencaminha para a área do papel.
   await page.goto("/login");
-  await expect(page).toHaveURL(/\/bem-estar$/);
+  await expect(page).toHaveURL(/\/inicio$/);
   // O cuidador não entra no painel de administração.
   await page.goto("/admin/recursos");
-  await expect(page).toHaveURL(/\/bem-estar$/);
+  await expect(page).toHaveURL(/\/inicio$/);
 });
 
 test("o administrador entra no painel e regressa ao destino pedido", async ({
@@ -81,7 +81,7 @@ test("o administrador entra no painel e regressa ao destino pedido", async ({
 test("um destino de outra área ou externo é ignorado", async ({ page }) => {
   await page.goto("/login?next=%2F%2Fexemplo.com");
   await fill(page, "cuidador@exemplo.pt", "certa");
-  await expect(page).toHaveURL(/localhost:\d+\/bem-estar$/);
+  await expect(page).toHaveURL(/localhost:\d+\/inicio$/);
 });
 
 test("credenciais inválidas mostram o erro e mantêm o login", async ({

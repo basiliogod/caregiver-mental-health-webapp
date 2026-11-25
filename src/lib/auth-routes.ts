@@ -8,7 +8,7 @@ export type UserRole = "CUIDADOR" | "ADMINISTRADOR";
 export const LOGIN_PATH = "/login";
 
 const HOME: Record<UserRole, string> = {
-  CUIDADOR: "/bem-estar",
+  CUIDADOR: "/inicio",
   ADMINISTRADOR: "/admin/recursos",
 };
 

@@ -55,6 +55,15 @@ export function LumeChat() {
     );
 
   const [mensagem, setMensagem] = useState("");
+  // Texto escrito no Início (?mensagem=): fica pronto a enviar, sem envio
+  // automático. A rota fica preservada entre navegações (Activity), por isso
+  // o valor é aplicado sempre que o parâmetro muda e não só ao montar.
+  const mensagemInicial = searchParams.get("mensagem")?.trim() || null;
+  const [mensagemAplicada, setMensagemAplicada] = useState<string | null>(null);
+  if (mensagemInicial !== mensagemAplicada) {
+    setMensagemAplicada(mensagemInicial);
+    if (mensagemInicial) setMensagem(mensagemInicial);
+  }
   const [aCarregar, setACarregar] = useState(false);
   const [erro, setErro] = useState("");
   const [mostrarApoio, setMostrarApoio] = useState(false);
@@ -379,6 +388,13 @@ export function LumeChat() {
             Escolhe uma sugestão ou inicia uma conversa
             livre com o Lume.
           </p>
+
+          {mensagem.trim() && (
+            <p role="status" className="rounded-xl bg-muted p-3 text-sm">
+              A tua mensagem fica pronta a enviar quando iniciares a
+              conversa: “{mensagem.trim()}”
+            </p>
+          )}
 
           {pessoas.length > 0 && (
             <div className="space-y-2">

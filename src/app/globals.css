@@ -1890,3 +1890,98 @@ a.admin-card:hover {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+
+/* Início (M1): boas-vindas do Lume e sugestões para o dia. */
+.back-button-spacer {
+  flex-shrink: 0;
+  width: var(--size-touch-target);
+  height: var(--size-touch-target);
+}
+.inicio-stack,
+.inicio-sugestoes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  line-height: normal;
+}
+.inicio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--card);
+}
+.inicio-boas-vindas {
+  gap: 14px;
+  padding: 16px;
+}
+.inicio-mensagem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.inicio-boas-vindas .inicio-mensagem {
+  align-items: flex-start;
+}
+.inicio-mensagem .asset {
+  align-self: inherit;
+  width: 36px;
+  height: 36px;
+}
+.inicio-mensagem p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inicio-mensagem .inicio-balao {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--muted);
+  font-size: 14px;
+}
+.inicio-fala {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+}
+.inicio-fala:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.inicio-fala input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  outline: none;
+}
+.inicio-fala input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.inicio-fala button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 16px;
+  font-weight: 700;
+}
+.inicio-fala button:hover {
+  filter: brightness(0.96);
+}
