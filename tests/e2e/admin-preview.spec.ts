@@ -33,7 +33,7 @@ test("painel em pré-visualização: entrar, navegar e sair", async ({ page }) =
     page.locator(".mood-bars li").filter({ visible: true }),
   ).toHaveCount(14);
   await page.getByRole("button", { name: "Marcar como contactado" }).click();
-  await expect(page.locator(".admin-toast")).toContainText(
+  await expect(page.locator(".app-toast")).toContainText(
     "Marcado como contactado",
   );
 

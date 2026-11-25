@@ -19,14 +19,16 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "/recursos": BookOpen,
   "/lembretes": Bell,
 };
+/** Destino do botão de retroceder do cabeçalho em cada ecrã do cuidador. */
+function backHref(pathname: string) {
+  if (pathname === "/bem-estar" || pathname === "/lembretes") return "/inicio";
+  if (pathname.startsWith("/lembretes/")) return "/lembretes";
+  if (pathname.includes("/historico/")) return "/bem-estar/historico";
+  return "/bem-estar";
+}
 export function CarerShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const back =
-    pathname === "/bem-estar"
-      ? "/inicio"
-      : pathname.includes("/historico/")
-        ? "/bem-estar/historico"
-        : "/bem-estar";
+  const back = backHref(pathname);
   return (
     <>
       <a href="#conteudo" className="skip-link">

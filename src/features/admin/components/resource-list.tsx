@@ -9,7 +9,7 @@ import { api, useApi, type ApiError } from "../api";
 import { pluralCuidadores } from "../format";
 import { categoriaLabel, type Recurso } from "../types";
 import { useAdmin } from "./admin-shell";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/layout/confirm-dialog";
 
 function matches(recurso: Recurso, query: string): boolean {
   const term = query.trim().toLocaleLowerCase("pt-PT");

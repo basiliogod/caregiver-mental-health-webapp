@@ -14,7 +14,7 @@ type Fase = "passos" | "plano" | "resumo";
 
 /**
  * Exercício de compromisso: passos guiados e, no fim, escolher um momento. O resumo fica só no
- * ecrã: não se guarda nada (a página de Lembretes ainda não existe).
+ * ecrã: não se guarda nada (não cria um lembrete em /lembretes).
  */
 export function ExercicioCompromisso({
   exercicio,

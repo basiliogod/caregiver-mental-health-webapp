@@ -10,6 +10,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   busy = false,
+  busyLabel = "A remover…",
   error,
   onConfirm,
   onCancel,
@@ -19,6 +20,8 @@ export function ConfirmDialog({
   description: string;
   confirmLabel: string;
   busy?: boolean;
+  /** Texto do botão de confirmação enquanto a ação decorre. */
+  busyLabel?: string;
   error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
@@ -58,7 +61,7 @@ export function ConfirmDialog({
               onClick={onConfirm}
               disabled={busy}
             >
-              {busy ? "A remover…" : confirmLabel}
+              {busy ? busyLabel : confirmLabel}
             </Button>
           </div>
         </AlertDialog.Popup>

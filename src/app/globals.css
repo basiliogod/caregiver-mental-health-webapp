@@ -1411,7 +1411,7 @@ a.admin-card:hover {
   font-weight: 500;
   color: var(--link);
 }
-.admin-toast {
+.app-toast {
   position: fixed;
   z-index: 60;
   left: 24px;
@@ -1429,22 +1429,22 @@ a.admin-card:hover {
   box-shadow: 0 6px 16px rgb(0 0 0 / 12%);
   line-height: normal;
 }
-.admin-toast.error {
+.app-toast.error {
   border-color: var(--destructive);
   background: var(--destructive-bg);
   color: var(--destructive);
 }
-.admin-toast > div {
+.app-toast > div {
   display: flex;
   flex: 1;
   min-width: 0;
   flex-direction: column;
   gap: 3px;
 }
-.admin-toast strong {
+.app-toast strong {
   font-size: 15px;
 }
-.admin-toast p {
+.app-toast p {
   font-size: 12px;
 }
 .confirm-backdrop {
@@ -1480,7 +1480,7 @@ a.admin-card:hover {
   flex: 1;
   min-width: 0;
 }
-.dark .admin-toast .asset,
+.dark .app-toast .asset,
 .dark .confirm-dialog .asset,
 .dark .banner .asset {
   filter: brightness(1.65);
@@ -1505,4 +1505,245 @@ a.admin-card:hover {
 }
 .admin-field [aria-invalid="true"]:not(:focus-visible) {
   box-shadow: none;
+}
+
+/* Lembretes (M5): lista, criação e edição de lembretes de pausa. */
+.lembretes-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  line-height: normal;
+}
+.lembretes-stack .page-heading {
+  margin-bottom: 0;
+}
+.lembretes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lembrete-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 17px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.lembrete-card.lembrete-resumo {
+  flex-direction: row;
+}
+.lembrete-resumo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lembrete-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--muted);
+}
+.lembrete-icone .asset {
+  align-self: center;
+}
+.dark .lembrete-icone .asset {
+  filter: brightness(1.65);
+}
+.lembrete-textos {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.lembrete-textos h2,
+.lembrete-vazio h2 {
+  font-size: 15px;
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+.lembrete-textos p,
+.lembrete-vazio p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.lembrete-vazio {
+  align-items: flex-start;
+  gap: 8px;
+}
+.lembrete-divisor {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--border);
+}
+.lembrete-editar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--link);
+}
+.lembrete-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lembrete-seccao {
+  padding: 0;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.lembrete-nome {
+  display: flex;
+  flex-direction: column;
+}
+.lembrete-nome .caption {
+  margin-top: 6px;
+}
+/* 16px evita o zoom automático do iOS ao focar o campo. */
+.lembrete-nome [data-slot="input"] {
+  width: 100%;
+  height: 48px;
+  padding-inline: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 16px;
+}
+.lembrete-card.lembrete-frequencia {
+  gap: 0;
+  padding: 6px 17px;
+}
+.lembrete-opcoes[data-slot="radio-group"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.lembrete-opcao {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding-block: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lembrete-opcao:has([data-checked]) {
+  font-weight: 700;
+}
+.radio-cqc[data-slot="radio-group-item"] {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--muted-foreground);
+  background: transparent;
+}
+.radio-cqc[data-slot="radio-group-item"][data-checked] {
+  border-color: var(--primary);
+  background: transparent;
+}
+.radio-cqc [data-slot="radio-group-indicator"] {
+  width: 100%;
+  height: 100%;
+}
+.radio-cqc [data-slot="radio-group-indicator"] > span {
+  width: 10px;
+  height: 10px;
+  background: var(--primary);
+}
+.lembrete-dias {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 14px;
+}
+.lembrete-dia {
+  min-width: 52px;
+  min-height: 40px;
+}
+.lembrete-rotulo {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.lembrete-horarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+.lembrete-campo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.lembrete-campo-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 15px;
+}
+.lembrete-remover {
+  margin-block: -6px;
+  padding: 6px 0 6px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--destructive);
+}
+.lembrete-select {
+  position: relative;
+}
+.lembrete-select select {
+  width: 100%;
+  height: 48px;
+  padding: 0 40px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 500;
+  appearance: none;
+}
+.lembrete-select .asset {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  pointer-events: none;
+}
+.dark .lembrete-select .asset {
+  filter: invert(0.8);
+}
+.lembrete-adicionar {
+  margin-top: 14px;
+}
+.interruptor[data-slot="switch"] {
+  width: 52px;
+  height: 30px;
+  border: 0;
+  background: var(--muted-foreground);
+}
+.interruptor[data-slot="switch"][data-checked] {
+  background: var(--primary);
+}
+.interruptor [data-slot="switch-thumb"] {
+  width: 24px;
+  height: 24px;
+  background: var(--card);
+  translate: 3px 0;
+}
+.interruptor [data-slot="switch-thumb"][data-checked] {
+  translate: 25px 0;
 }

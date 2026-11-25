@@ -265,7 +265,7 @@ test("gestão do diretório de recursos", async ({ page, app }, info) => {
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Guardar recurso" }).click();
   await expect(page).toHaveURL(/\/admin\/recursos$/);
-  await expect(page.locator(".admin-toast")).toContainText("Recurso guardado");
+  await expect(page.locator(".app-toast")).toContainText("Recurso guardado");
   await expect(
     page.getByRole("heading", { name: "Centro de Dia [Local]" }),
   ).toBeVisible();
@@ -300,7 +300,7 @@ test("gestão do diretório de recursos", async ({ page, app }, info) => {
   await expect(page.getByRole("listitem")).toHaveCount(4);
   await page.getByRole("button", { name: "Remover Linha SNS 24" }).click();
   await dialog.getByRole("button", { name: "Remover" }).click();
-  await expect(page.locator(".admin-toast")).toContainText("Recurso removido");
+  await expect(page.locator(".app-toast")).toContainText("Recurso removido");
   await expect(page.getByRole("heading", { name: "Linha SNS 24" })).toHaveCount(
     0,
   );
@@ -363,7 +363,7 @@ test("cuidadores em risco: filtros, detalhe e contacto", async ({
   });
 
   await page.getByRole("button", { name: "Copiar email" }).click();
-  await expect(page.locator(".admin-toast")).toContainText("Contacto copiado");
+  await expect(page.locator(".app-toast")).toContainText("Contacto copiado");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(EMAIL);
 
   await page
@@ -371,7 +371,7 @@ test("cuidadores em risco: filtros, detalhe e contacto", async ({
     .filter({ visible: true })
     .fill("Contactado por email; nova conversa na sexta.");
   await page.getByRole("button", { name: "Marcar como contactado" }).click();
-  await expect(page.locator(".admin-toast").last()).toContainText(
+  await expect(page.locator(".app-toast").last()).toContainText(
     "Marcado como contactado",
   );
   expect(db.patches).toEqual([

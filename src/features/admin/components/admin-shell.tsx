@@ -1,9 +1,7 @@
 "use client";
 import {
   createContext,
-  useCallback,
   useContext,
-  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -12,21 +10,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Asset } from "@/components/layout/asset";
 import { BackButton } from "@/components/layout/back-button";
+import {
+  Toast,
+  useToast,
+  type ToastMessage,
+} from "@/components/layout/toast";
 import { Button } from "@/components/ui/button";
 import { ADMIN_LOGIN, api, useApi } from "../api";
 import type { ListaAlertas } from "../types";
-
-interface Toast {
-  title: string;
-  description: string;
-  tone?: "success" | "error";
-}
 
 interface AdminContextValue {
   /** Cuidadores em risco ainda por contactar; `null` enquanto carrega. */
   porContactar: number | null;
   refreshAlertas: () => void;
-  showToast: (toast: Toast) => void;
+  showToast: (toast: ToastMessage) => void;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -46,25 +43,16 @@ const TABS = [
   },
 ] as const;
 
-const TOAST_MS = 4000;
-
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const alertas = useApi<ListaAlertas>(
     "/api/admin/cuidadores-risco?filtro=por_contactar",
   );
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { toast, showToast } = useToast();
   const [leaving, setLeaving] = useState(false);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const porContactar = alertas.data?.totalPorContactar ?? null;
   const refreshAlertas = alertas.refresh;
-  const showToast = useCallback((next: Toast) => setToast(next), []);
   const context = useMemo(
     () => ({ porContactar, refreshAlertas, showToast }),
     [porContactar, refreshAlertas, showToast],
@@ -80,7 +68,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       window.location.assign(ADMIN_LOGIN);
     } catch {
       setLeaving(false);
-      setToast({
+      showToast({
         title: "Não foi possível sair",
         description: "Tenta novamente dentro de momentos.",
         tone: "error",
@@ -122,18 +110,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <main id="conteudo" className="app-main admin-main" tabIndex={-1}>
         {children}
       </main>
-      {toast && (
-        <div
-          className={`admin-toast ${toast.tone === "error" ? "error" : ""}`}
-          role={toast.tone === "error" ? "alert" : "status"}
-        >
-          {toast.tone !== "error" && <Asset name="imgIconeSucesso" />}
-          <div>
-            <strong>{toast.title}</strong>
-            <p>{toast.description}</p>
-          </div>
-        </div>
-      )}
+      <Toast toast={toast} />
       <nav className="bottom-nav" aria-label="Navegação do administrador">
         <div className="nav-inner admin-nav">
           {TABS.map((item) => {
