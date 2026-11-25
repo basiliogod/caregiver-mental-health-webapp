@@ -20,11 +20,6 @@ test("início: boas-vindas, sugestões ajustadas e atalhos para os módulos", as
 }, testInfo) => {
   const shot = (name: string) =>
     page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
-  const nome = `Ana-${account.id.slice(0, 6)}`;
-  await app.sql.query("UPDATE utilizadores SET username=$1 WHERE id=$2", [
-    nome,
-    account.id,
-  ]);
 
   // A raiz da aplicação leva ao Início, sem botão de retroceder.
   await page.goto("/");
@@ -34,7 +29,7 @@ test("início: boas-vindas, sugestões ajustadas e atalhos para os módulos", as
   );
   await expect(page.getByRole("link", { name: "Voltar" })).toHaveCount(0);
   await expect(
-    texto(page, `Olá, ${nome}! Eu sou o Lume. Como te sentes hoje? Podes escrever-me aqui.`),
+    texto(page, "Olá! Sou o Lume. Como te sentes hoje? Podes escrever-me aqui."),
   ).toBeVisible();
   // Sem registos: convites gerais.
   await expect(

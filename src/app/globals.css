@@ -1989,11 +1989,9 @@ a.admin-card:hover {
 /* Perfil (M0): conta, histórico de dados e pessoa cuidada. */
 :root {
   --zona-registada: #b5d3e0;
-  --switch-off: #c4d4df;
 }
 .dark {
   --zona-registada: #477c98;
-  --switch-off: #475569;
 }
 .perfil-stack,
 .historico-stack,
@@ -2043,11 +2041,6 @@ a.admin-card:hover {
 .dark .perfil-utilizador .asset {
   filter: brightness(1.65);
 }
-.perfil-aparencia {
-  justify-content: space-between;
-  min-height: 73px;
-  padding: 10px 14px;
-}
 .perfil-linha-textos {
   display: flex;
   flex: 1;
@@ -2062,14 +2055,6 @@ a.admin-card:hover {
   font-weight: 700;
   color: var(--foreground);
 }
-.perfil-aparencia .perfil-linha-textos {
-  gap: 2px;
-}
-.perfil-preferencia {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--foreground);
-}
 .perfil-linha:hover {
   border-color: var(--primary);
 }
@@ -2078,22 +2063,6 @@ a.admin-card:hover {
   font-weight: 700;
   color: var(--primary);
 }
-.interruptor.interruptor-tema[data-slot="switch"] {
-  width: 56px;
-  height: 32px;
-  background: var(--switch-off);
-}
-.interruptor.interruptor-tema[data-slot="switch"][data-checked] {
-  background: var(--primary);
-}
-.interruptor-tema [data-slot="switch-thumb"] {
-  width: 26px;
-  height: 26px;
-}
-.interruptor-tema [data-slot="switch-thumb"][data-checked] {
-  translate: 27px 0;
-}
-
 /* Histórico de dados */
 .historico-tipos {
   display: flex;
@@ -2609,4 +2578,63 @@ fieldset.pessoa-campo {
   font-size: 19px;
   font-weight: 500;
   pointer-events: none;
+}
+
+/* Registo (M0_Criar conta) e ligação entre entrar e criar conta. */
+.auth-alternativa {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.auth-alternativa a {
+  font-weight: 700;
+  text-decoration: underline;
+  /* O azul primário fica abaixo de 4.5:1 a 13px; --link é o mesmo tom. */
+  color: var(--link);
+}
+.registo-dica {
+  font-size: 11px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.registo-consentimento-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.registo-consentimento {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 12px;
+  line-height: normal;
+  color: var(--muted-foreground);
+}
+.registo-consentimento-texto {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.registo-checkbox[data-slot="checkbox"] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--secondary-foreground);
+  border-radius: 6px;
+  background: var(--card);
+}
+.registo-checkbox[data-slot="checkbox"][data-checked] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.registo-checkbox[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+.registo-checkbox [data-slot="checkbox-indicator"] svg {
+  width: 16px;
+  height: 16px;
 }

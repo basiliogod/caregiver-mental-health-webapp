@@ -7,18 +7,15 @@ export function Interruptor({
   onCheckedChange,
   label,
   disabled,
-  className = "",
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
   disabled?: boolean;
-  /** Variante de tamanho/cor (p. ex. "interruptor-tema", 56×32). */
-  className?: string;
 }) {
   return (
     <Switch
-      className={`interruptor ${className}`}
+      className="interruptor"
       checked={checked}
       onCheckedChange={(next) => onCheckedChange(next)}
       aria-label={label}

@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Asset } from "@/components/layout/asset";
 import { PageHeader } from "@/components/data-display/primitives";
@@ -124,6 +125,9 @@ export function LoginForm({
           <Button type="submit" className="cta cta-login" disabled={busy}>
             {busy ? "A entrar…" : "Entrar"}
           </Button>
+          <p className="auth-alternativa">
+            Ainda não tens conta? <Link href="/registo">Criar conta</Link>
+          </p>
         </form>
       </main>
     </>

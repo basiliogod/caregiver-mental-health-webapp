@@ -1,19 +1,11 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { Asset } from "@/components/layout/asset";
 import { ConfirmDialog } from "@/components/layout/confirm-dialog";
 import { PageHeader } from "@/components/data-display/primitives";
-import { Interruptor } from "@/features/lembretes/components/interruptor";
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { LOGIN_PATH } from "@/lib/auth-routes";
-
-// O tema só é conhecido no browser: até lá o interruptor fica desligado.
-const subscrever = () => () => {};
-function useNoBrowser() {
-  return useSyncExternalStore(subscrever, () => true, () => false);
-}
 
 function LinhaDefinicao({
   href,
@@ -37,11 +29,8 @@ function LinhaDefinicao({
   );
 }
 
-/** M0_Perfil: conta, aparência, atalhos de dados e ações da sessão. */
+/** M0_Perfil: conta, atalhos de dados e ações da sessão. */
 export function Profile({ nome }: { nome: string | null }) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const noBrowser = useNoBrowser();
-  const escuro = noBrowser && resolvedTheme === "dark";
   const [eliminar, setEliminar] = useState(false);
   const [aEliminar, setAEliminar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -82,21 +71,6 @@ export function Profile({ nome }: { nome: string | null }) {
           <p>Conta de cuidador</p>
         </div>
       </section>
-      <div className="perfil-cartao perfil-aparencia">
-        <div className="perfil-linha-textos">
-          <span id="perfil-modo-escuro" className="perfil-preferencia">
-            Modo escuro
-          </span>
-          <span>{escuro ? "Ativado" : "Desativado"}</span>
-        </div>
-        <Interruptor
-          className="interruptor-tema"
-          checked={escuro}
-          disabled={!noBrowser}
-          label="Modo escuro"
-          onCheckedChange={(ligado) => setTheme(ligado ? "dark" : "light")}
-        />
-      </div>
       <LinhaDefinicao
         href="/perfil/pessoas"
         titulo="Perfil da pessoa cuidada"

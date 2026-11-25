@@ -20,7 +20,7 @@ const semViolacoes = async (page: Page) =>
     (await new AxeBuilder({ page }).include("main").analyze()).violations,
   ).toEqual([]);
 
-test("perfil: conta, modo escuro e atalhos", async ({ account, app, page }, info) => {
+test("perfil: conta e atalhos", async ({ account, app, page }, info) => {
   const nome = `Ana-${account.id.slice(0, 6)}`;
   await app.sql.query("UPDATE utilizadores SET username=$1 WHERE id=$2", [
     nome,
@@ -33,17 +33,8 @@ test("perfil: conta, modo escuro e atalhos", async ({ account, app, page }, info
   await semViolacoes(page);
   await page.screenshot({ path: info.outputPath("m0-perfil.png") });
 
-  // Modo escuro: o interruptor alterna o tema e o texto de estado.
-  const modo = page.getByRole("switch", { name: "Modo escuro" });
-  await expect(modo).not.toBeChecked();
-  await expect(texto(page, "Desativado")).toBeVisible();
-  await modo.click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(modo).toBeChecked();
-  await expect(texto(page, "Ativado")).toBeVisible();
-  await semViolacoes(page);
-  await modo.click();
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  // O modo escuro não faz parte do perfil: fica no botão do cabeçalho.
+  await expect(page.getByRole("switch", { name: "Modo escuro" })).toHaveCount(0);
 
   // Atalhos e retroceder.
   await page.getByRole("link", { name: /Histórico de dados/ }).click();

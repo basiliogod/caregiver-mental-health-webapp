@@ -15,7 +15,7 @@ async function Inicio() {
   const ultimoRegisto = await MoodRepository.findLatestByCuidador(cuidador.id);
   return (
     <Home
-      mensagens={mensagensInicio({ nome: cuidador.username, ultimoRegisto })}
+      mensagens={mensagensInicio({ ultimoRegisto })}
     />
   );
 }
