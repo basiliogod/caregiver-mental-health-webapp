@@ -86,6 +86,11 @@ export function Home({ mensagens }: { mensagens: MensagensInicio }) {
           href="/recursos"
           acao="Ver recursos de apoio"
         />
+        <Sugestao
+          texto="Conta-me de quem cuidas: com esse perfil, consigo ajustar melhor as minhas sugestões."
+          href="/perfil/pessoas/nova"
+          acao="Criar perfil da pessoa cuidada"
+        />
       </ul>
     </div>
   );
