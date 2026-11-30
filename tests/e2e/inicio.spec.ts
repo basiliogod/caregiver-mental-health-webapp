@@ -61,6 +61,7 @@ test("início: boas-vindas, sugestões ajustadas e atalhos para os módulos", as
     ["Registar como me sinto", /\/bem-estar\/registar$/],
     ["Começar pausa", /\/lume\/micropausa$/],
     ["Ver o meu painel", /\/bem-estar$/],
+    ["Criar perfil da pessoa cuidada", /\/perfil\/pessoas\/nova$/],
     ["Ver recursos de apoio", /\/recursos$/],
   ];
   for (const [acao, url] of destinos) {
