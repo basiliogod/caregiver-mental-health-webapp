@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Asset } from "@/components/layout/asset";
 
 type Avaliacao = "MELHOR" | "IGUAL" | "PIOR";
 
@@ -39,19 +40,19 @@ const OPCOES: {
     valor: "MELHOR",
     titulo: "Melhor",
     descricao: "Sinto algum alívio",
-    icone: "😊",
+    icone: "imgMoodIconGood",
   },
   {
     valor: "IGUAL",
     titulo: "Igual",
     descricao: "Sinto-me da mesma forma",
-    icone: "😐",
+    icone: "imgMoodIconNeutral",
   },
   {
     valor: "PIOR",
     titulo: "Pior",
     descricao: "Sinto-me menos bem",
-    icone: "😔",
+    icone: "imgMoodIconSad",
   },
 ];
 
@@ -180,10 +181,13 @@ export function MicropausaFeedback({
                   className="flex h-14 w-14 shrink-0
                              items-center justify-center
                              rounded-2xl bg-[#B5D3E0]/20
-                             text-3xl"
+                             p-1"
                   aria-hidden="true"
                 >
-                  {opcao.icone}
+                  <Asset
+                    name={opcao.icone}
+                    className="h-full w-full object-contain"
+                  />
                 </span>
 
                 <span className="min-w-0 flex-1">

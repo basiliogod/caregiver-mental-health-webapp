@@ -1,4 +1,4 @@
-export const DISCLAIMER = "Estes valores representam como te sentiste, n?o uma avalia??o cl?nica.";
+export const DISCLAIMER = "Estes valores representam como te sentiste, não uma avaliação clínica.";
 
 export const NAVIGATION = [
   { href: "/inicio", label: "Início" },
