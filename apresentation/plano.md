@@ -17,7 +17,8 @@ windows or searches for files.
 
 ## Clips: rules
 - **Embedded in the .pptx** (Insert → Video → This device, not linked), set to **play automatically** when the slide
-  opens, no audio, no player controls visible. The speaker narrates live over it.
+  opens, no audio, player controls shown only on mouse hover (click pauses, the bar seeks back).
+  The speaker narrates live over it.
 - **Short:** 15–35 s each, one action per clip, total recorded time ≈ 3:30 of the 6:00 in blocks 2–3 (the rest is
   talk over the last frame). The last frame holds still, so the speaker can finish without the video ending in black.
 - Format: MP4 H.264, 1920×1080, 30 fps, compressed (≈ 2–5 MB per clip) so the .pptx stays light.
