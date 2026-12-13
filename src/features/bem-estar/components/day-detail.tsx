@@ -55,5 +55,5 @@ export function DayDetail({
     </DataState>}
     <p className="notice">
       {DISCLAIMER}
-    </p><ActionLink href={`/bem-estar/evolucao?${week.nav.query}`} secondary>Voltar ? evolução</ActionLink></div>;
+    </p><ActionLink href={`/bem-estar/evolucao?${week.nav.query}`} secondary>Voltar à evolução</ActionLink></div>;
 }

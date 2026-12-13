@@ -57,3 +57,12 @@ next-env.d.ts
 # browser verification artifacts
 /test-results/
 /playwright-report/
+
+# brag launch video output
+/brag-output/
+/brag-output-*/
+
+# presentation: only the plan is versioned; videos and slides stay local
+/apresentation/*
+!/apresentation/plano.md
+!/apresentation/plano-video.md
